@@ -377,34 +377,73 @@ Mesmo fix de rewrite de rota dinâmica da Fase 4 (arquivo por rota no
 export estático) foi replicado proativamente para `/portal/[token]` em
 `_redirects` e `vercel.json`.
 
+## Fase 6 — Caixa de entrada de redes sociais: o que foi entregue
+
+- [x] **Caixa de entrada unificada** (`/inbox`): lista de conversas dos
+      canais já modelados no schema desde a Fase 0 (`conversations`/
+      `messages`, migration 0007) — WhatsApp, Instagram, Facebook, LinkedIn,
+      e-mail. Filtros por canal, status (novo/respondido/ignorado) e
+      "atribuídas a mim"
+- [x] **Detalhe da conversa** (`/inbox/[id]`): thread de mensagens
+      (inbound/outbound), registro manual de nova mensagem, marcar como
+      respondida/ignorada/reabrir, atribuir a mim, vincular a um
+      contato ou negócio existente (reaproveita a busca global da Fase 1)
+- [x] **Nova conversa** (`/inbox/nova`): registra manualmente uma conversa
+      iniciada fora do sistema (ex.: DM do Instagram, resposta de WhatsApp
+      fora do fluxo de envio) — é o mecanismo de entrada enquanto não há
+      integração real com a Meta
+- [x] **SLA de primeira resposta**: função pura testada em `packages/core`
+      (`calculateSlaStatus`) — sinaliza "Atenção" a partir de 2h e "SLA
+      estourado" a partir de 4h sem resposta a uma conversa nova;
+      **limiares são rascunho**, o briefing não definiu uma meta formal —
+      ajustar quando a Antena1 decidir um alvo real
+- [x] **WhatsApp agora alimenta a caixa de entrada**: o clique em "Enviar
+      WhatsApp" (Fase 1, `useWhatsAppAction`) passa a também localizar ou
+      criar a conversa e registrar a mensagem enviada, além da atividade que
+      já registrava — o envio aparece na caixa de entrada sem passar pela
+      Cloud API
+- [x] **`ChannelProvider` para Instagram e Facebook** (`InstagramProvider`,
+      `FacebookProvider`, `getSocialProvider`): stubs em modo mock, mesmo
+      padrão do `CloudApiProvider` da Fase 0/8 — lançam erro claro até a
+      Meta Business ser verificada (pendência confirmada no briefing,
+      seção 8: "Fases 6 e 8 rodam em modo mock até a verificação"). Servem
+      como o ponto de extensão já desenhado: quando a verificação
+      acontecer, troca-se a implementação e liga-se o webhook de entrada
+      sem mudar a UI da caixa de entrada
+
+**Limitação: caixa de entrada é só online, mesma categoria da Fase 5.**
+Conversas e mensagens não passam pelo motor de sincronização (SQLite +
+outbox) — é trabalho de triagem/escritório, não de campo sem sinal, então
+ficou fora do escopo estender o sync para essas tabelas.
+
+**Limitação: Instagram e Facebook são só registro manual.** Sem a Meta
+Business verificada, não há webhook de entrada real — toda conversa desses
+canais precisa ser criada manualmente em "Nova conversa" quando alguém vir
+uma mensagem chegando fora do CRM (no próprio Instagram/Facebook). O
+`ChannelProvider` já está desenhado para a integração real entrar depois
+sem refatorar a UI, mas a automação de recebimento é trabalho da Fase 8.
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Redes sociais, automações/dashboards, WhatsApp Cloud API (Fases 6–8)
+- Automações/dashboards, WhatsApp Cloud API e integração real de
+  Instagram/Facebook (Fases 7–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 49
-testes — inclui templates de checklist, estouro de materiais e geração de
-HTML do relatório de entrega) rodam limpos em todo o monorepo.
-`pnpm build:windows` exporta as 58 rotas estáticas sem erro, incluindo
-`/implantacao/[id]` e `/portal/[token]`. Simulei o rewrite de
-`/portal/[token]` localmente (Playwright) e confirmei que a página pública
-carrega e trata graciosamente um token inexistente (mostra "Projeto não
-encontrado ou link expirado." em vez de travar). Confirmei também que
-rotas autenticadas com parâmetro dinâmico (`/negocio/[id]`,
-`/proposta/[id]`, `/implantacao/[id]`) dão 404 em recarregamento direto sem
-regra de rewrite — comportamento já existente antes desta fase, consistente
-entre todas elas (só os links públicos com token têm regra de rewrite,
-porque só eles precisam ser abertos "a frio" por alguém sem sessão). Ainda
-não testado neste ambiente, por depender de dispositivo real e/ou
-credenciais que não tenho aqui: fluxo completo de implantação contra um
-Supabase real (negócio ganho → trigger cria projeto → checklist com foto
-real do Storage → termo de aceite → relatório em PDF → cliente abrindo o
-portal e vendo o progresso certo), upload de fotos do checklist em
-condição de rede ruim, e a regra de redirect real num host Netlify/Vercel
-de verdade (só simulei o mecanismo). Recomendo validar os templates de
-checklist com o time técnico e o fluxo completo antes de usar em
-implantações reais.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 54
+testes — inclui os 5 novos casos de `calculateSlaStatus`) rodam limpos em
+todo o monorepo. `pnpm build:windows` exporta as 62 rotas estáticas sem
+erro, incluindo `/inbox`, `/inbox/[id]` e `/inbox/nova`. Testei com
+Playwright a tela de login (sem erros de console). As telas da caixa de
+entrada exigem sessão autenticada contra um Supabase real — não testadas
+neste ambiente por depender de credenciais que não tenho aqui, mesma
+limitação já registrada nas fases anteriores. Não testado: fluxo completo
+de conversa ponta a ponta (criar conversa → responder → SLA mudando de cor
+com o tempo real passando → vincular a negócio) contra um Supabase real, e
+o envio de WhatsApp de fato criando/atualizando a conversa (o código está
+lá, mas só roda de verdade com `wa.me` acessível e sessão real).
+Recomendo validar os limiares de SLA com a operação da Antena1 antes de
+divulgar a caixa de entrada como fonte de cobrança de tempo de resposta.
 
 ## Decisões e pendências combinadas no briefing
 

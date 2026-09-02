@@ -6,6 +6,7 @@
  * `supabase gen types typescript --local` para evitar divergência do schema.
  */
 import type { UserRole } from "./roles";
+import type { ChannelKind } from "../channels/ChannelProvider";
 
 export interface BaseEntity {
   id: string;
@@ -328,5 +329,32 @@ export interface MaintenanceContract {
   recurring_value: number | null;
   created_at: string;
   updated_at: string;
+  created_by: string | null;
+}
+
+export type ConversationStatus = "novo" | "respondido" | "ignorado";
+
+export interface Conversation extends BaseEntity {
+  channel: ChannelKind;
+  contact_id: string | null;
+  deal_id: string | null;
+  external_thread_id: string | null;
+  status: ConversationStatus;
+  assigned_to: string | null;
+  last_message_at: string | null;
+}
+
+export type MessageDirection = "inbound" | "outbound";
+export type MessageStatus = "queued" | "sent" | "delivered" | "read" | "failed";
+
+export interface Message {
+  id: string;
+  conversation_id: string;
+  direction: MessageDirection;
+  body: string | null;
+  media_url: string | null;
+  external_message_id: string | null;
+  status: MessageStatus;
+  sent_at: string;
   created_by: string | null;
 }

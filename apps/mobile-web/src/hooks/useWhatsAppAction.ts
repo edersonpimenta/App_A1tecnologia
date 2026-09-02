@@ -1,6 +1,7 @@
 import { Linking } from "react-native";
 import { getWhatsAppProvider } from "@crm-antena1/core";
 import { useCreateActivity } from "../api/activities";
+import { findOrCreateConversation, logConversationMessage } from "../api/inbox";
 import { useSession } from "../lib/SessionProvider";
 
 interface SendWhatsAppParams {
@@ -46,6 +47,21 @@ export function useWhatsAppAction() {
         owner_id: profile.id,
         outcome: "WhatsApp aberto — aguardando registro da resposta",
       });
+
+      if (params.contactId ?? params.dealId) {
+        const conversation = await findOrCreateConversation({
+          channel: "whatsapp",
+          contactId: params.contactId ?? null,
+          dealId: params.dealId ?? null,
+          createdBy: profile.id,
+        });
+        await logConversationMessage({
+          conversationId: conversation.id,
+          direction: "outbound",
+          body: result.body,
+          createdBy: profile.id,
+        });
+      }
     }
 
     return result;

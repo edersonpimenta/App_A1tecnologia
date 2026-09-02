@@ -34,7 +34,7 @@ export class ClickToChatProvider implements WhatsAppProvider {
       : input.freeText ?? "";
 
     const openUrl = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
-    return { success: true, openUrl };
+    return { success: true, openUrl, body: text };
   }
 
   async getConversation(): Promise<ChannelConversation | null> {

@@ -24,6 +24,8 @@ export interface SendMessageResult {
   providerMessageId?: string;
   /** URL wa.me a abrir, quando o provider for click-to-chat. */
   openUrl?: string;
+  /** Texto final (template preenchido ou freeText) — usado para registrar a mensagem na caixa de entrada unificada. */
+  body: string;
 }
 
 /**

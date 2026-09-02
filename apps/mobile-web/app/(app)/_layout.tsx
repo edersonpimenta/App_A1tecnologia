@@ -30,6 +30,8 @@ export default function AppLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="busca" options={{ title: "Busca" }} />
+        <Stack.Screen name="inbox/[id]" options={{ title: "Conversa" }} />
+        <Stack.Screen name="inbox/nova" options={{ title: "Nova conversa", presentation: "modal" }} />
         <Stack.Screen name="conflitos" options={{ title: "Conflitos de sincronização" }} />
         <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
         <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />

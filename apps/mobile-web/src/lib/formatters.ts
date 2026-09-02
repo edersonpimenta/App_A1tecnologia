@@ -56,6 +56,39 @@ export const DEAL_SOURCE_LABELS: Record<string, string> = {
   outro: "Outro",
 };
 
+export const CHANNEL_LABELS: Record<string, string> = {
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  facebook: "Facebook",
+  linkedin: "LinkedIn",
+  email: "E-mail",
+};
+
+export const CONVERSATION_STATUS_LABELS: Record<string, string> = {
+  novo: "Novo",
+  respondido: "Respondido",
+  ignorado: "Ignorado",
+};
+
+export const SLA_LABELS: Record<string, string> = {
+  sem_pendencia: "Em dia",
+  atencao: "Atenção",
+  estourado: "SLA estourado",
+};
+
+export function formatRelativeTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value).getTime();
+  if (Number.isNaN(date)) return "—";
+  const diffMinutes = Math.floor((Date.now() - date) / 60000);
+  if (diffMinutes < 1) return "agora";
+  if (diffMinutes < 60) return `${diffMinutes} min`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d`;
+}
+
 export const IMPLEMENTATION_STAGE_LABELS: Record<string, string> = {
   contrato_assinado: "Contrato assinado",
   planejamento: "Planejamento",
