@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-native",
+    "target": "esnext",
+    "lib": ["esnext", "dom"],
+    "baseUrl": ".",
+    "paths": {
+      "@crm-antena1/core": ["packages/core/src"],
+      "@crm-antena1/core/*": ["packages/core/src/*"],
+      "@crm-antena1/ui": ["packages/ui/src"],
+      "@crm-antena1/ui/*": ["packages/ui/src/*"]
+    }
+  }
+}

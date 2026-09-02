@@ -1,0 +1,30 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "paths": {
+      "@crm-antena1/core": [
+        "../../packages/core/src"
+      ],
+      "@crm-antena1/core/*": [
+        "../../packages/core/src/*"
+      ],
+      "@crm-antena1/ui": [
+        "../../packages/ui/src"
+      ],
+      "@crm-antena1/ui/*": [
+        "../../packages/ui/src/*"
+      ],
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts",
+    "nativewind-env.d.ts"
+  ]
+}

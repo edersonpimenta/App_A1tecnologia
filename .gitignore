@@ -1,0 +1,41 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# expo
+.expo/
+dist/
+web-build/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# native
+apps/*/android/
+apps/*/ios/
+
+# env
+.env
+.env.local
+*.env.local
+
+# supabase
+supabase/.branches
+supabase/.temp
+
+# logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+pnpm-debug.*
+*.log
+
+# os
+.DS_Store
+
+# build
+build/
+coverage/
