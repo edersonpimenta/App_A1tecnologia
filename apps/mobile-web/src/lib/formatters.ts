@@ -89,6 +89,23 @@ export function formatRelativeTime(value: string | null | undefined): string {
   return `${diffDays}d`;
 }
 
+export function getCurrentReferenceMonth(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+}
+
+export function formatReferenceMonth(referenceMonth: string): string {
+  const date = new Date(`${referenceMonth}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return referenceMonth;
+  return date.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+export const AUTOMATION_RUN_STATUS_LABELS: Record<string, string> = {
+  sucesso: "Sucesso",
+  erro: "Erro",
+  ignorado: "Ignorado",
+};
+
 export const IMPLEMENTATION_STAGE_LABELS: Record<string, string> = {
   contrato_assinado: "Contrato assinado",
   planejamento: "Planejamento",

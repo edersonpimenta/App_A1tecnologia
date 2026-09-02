@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Contact, Deal, Organization } from "@crm-antena1/core";
+import type { Contact, Deal, Organization, PipelineStage } from "@crm-antena1/core";
 import { supabase } from "../lib/supabase";
-import { localGet, localInsert, localList, localUpdate } from "../offline/offlineStore";
+import { localGet, localInsert, localList, localListRaw, localUpdate } from "../offline/offlineStore";
 import { runFullSync } from "../offline/syncEngine";
 import { useDataVersion } from "../offline/useDataVersion";
 import { queryKeys } from "./queryKeys";
@@ -163,6 +163,64 @@ export function useLinkContactToDeal(dealId: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.dealContacts(dealId) });
+    },
+  });
+}
+
+export interface PipelineKpis {
+  openCount: number;
+  openValue: number;
+  wonThisMonthCount: number;
+  wonThisMonthValue: number;
+  lostThisMonthCount: number;
+}
+
+/** KPIs do dashboard, a partir do cache local (deals/pipeline_stages já sincronizados). */
+export function usePipelineKpis() {
+  const dataVersion = useDataVersion();
+  return useQuery({
+    queryKey: ["pipeline-kpis", dataVersion],
+    queryFn: async (): Promise<PipelineKpis> => {
+      const now = new Date();
+      const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+      const nextMonthDate = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 1));
+      const monthEnd = nextMonthDate.toISOString().slice(0, 10);
+
+      const [dealsRows, stagesRows] = await Promise.all([
+        localList("deals", "deleted_at IS NULL", []),
+        localListRaw("pipeline_stages", "", []),
+      ]);
+
+      const deals = dealsRows as unknown as Deal[];
+      const stages = stagesRows as unknown as PipelineStage[];
+      const stageById = new Map(stages.map((s) => [s.id, s]));
+
+      let openCount = 0;
+      let openValue = 0;
+      let wonThisMonthCount = 0;
+      let wonThisMonthValue = 0;
+      let lostThisMonthCount = 0;
+
+      for (const deal of deals) {
+        const stage = stageById.get(deal.stage_id);
+        if (!stage) continue;
+        const value = deal.final_value ?? deal.estimated_value ?? 0;
+        const inThisMonth = deal.stage_entered_at >= monthStart && deal.stage_entered_at < monthEnd;
+
+        if (stage.is_won) {
+          if (inThisMonth) {
+            wonThisMonthCount += 1;
+            wonThisMonthValue += value;
+          }
+        } else if (stage.is_lost) {
+          if (inThisMonth) lostThisMonthCount += 1;
+        } else {
+          openCount += 1;
+          openValue += value;
+        }
+      }
+
+      return { openCount, openValue, wonThisMonthCount, wonThisMonthValue, lostThisMonthCount };
     },
   });
 }

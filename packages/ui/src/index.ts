@@ -6,3 +6,4 @@ export * from "./components/Input";
 export * from "./components/Card";
 export * from "./components/Badge";
 export * from "./components/ChipSelect";
+export * from "./components/ProgressBar";

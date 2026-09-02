@@ -32,6 +32,11 @@ export default function AppLayout() {
         <Stack.Screen name="busca" options={{ title: "Busca" }} />
         <Stack.Screen name="inbox/[id]" options={{ title: "Conversa" }} />
         <Stack.Screen name="inbox/nova" options={{ title: "Nova conversa", presentation: "modal" }} />
+        <Stack.Screen name="automacoes/index" options={{ title: "Automações" }} />
+        <Stack.Screen name="automacoes/nova" options={{ title: "Nova automação", presentation: "modal" }} />
+        <Stack.Screen name="automacoes/[id]" options={{ title: "Automação" }} />
+        <Stack.Screen name="metas" options={{ title: "Metas" }} />
+        <Stack.Screen name="dashboard" options={{ title: "Dashboard" }} />
         <Stack.Screen name="conflitos" options={{ title: "Conflitos de sincronização" }} />
         <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
         <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />

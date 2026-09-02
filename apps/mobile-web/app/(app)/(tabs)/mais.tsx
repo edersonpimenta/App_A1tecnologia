@@ -5,13 +5,7 @@ import { Button, Card, Screen, spacing, useTheme } from "@crm-antena1/ui";
 import { useSession } from "../../../src/lib/SessionProvider";
 import { SyncStatusCard } from "../../../src/components/SyncStatusCard";
 
-const UPCOMING = [
-  ["Pós-venda e Implantação (checklist, materiais, entrega técnica)", "Fase 5"],
-  ["Caixa de entrada de redes sociais", "Fase 6"],
-  ["Automações (motor de workflow, cadências)", "Fase 7"],
-  ["Metas e Dashboards", "Fase 7"],
-  ["WhatsApp Cloud API", "Fase 8"],
-] as const;
+const UPCOMING = [["WhatsApp Cloud API", "Fase 8"]] as const;
 
 export default function MaisScreen() {
   const { profile, signOut } = useSession();
@@ -32,6 +26,9 @@ export default function MaisScreen() {
         </Card>
 
         <Button label="🔍 Busca global" onPress={() => router.push("/busca")} />
+        <Button label="📊 Dashboard" variant="secondary" onPress={() => router.push("/dashboard")} />
+        <Button label="🎯 Metas" variant="secondary" onPress={() => router.push("/metas")} />
+        <Button label="⚙️ Automações" variant="secondary" onPress={() => router.push("/automacoes")} />
         <Button label="📦 Catálogo de produtos" variant="secondary" onPress={() => router.push("/produtos")} />
 
         <SyncStatusCard />

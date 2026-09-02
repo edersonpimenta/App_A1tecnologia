@@ -358,3 +358,69 @@ export interface Message {
   sent_at: string;
   created_by: string | null;
 }
+
+export type AutomationTriggerType =
+  | "lead_criado"
+  | "deal_parado"
+  | "deal_estagio_mudou"
+  | "proposta_aceita"
+  | "deal_perdido"
+  | "aniversario_contrato";
+
+export type AutomationConditionOperator = "eq" | "neq" | "gt" | "lt" | "contains";
+
+export interface AutomationConditionRule {
+  field: string;
+  operator: AutomationConditionOperator;
+  value: string | number | boolean;
+}
+
+export interface AutomationCondition {
+  rules: AutomationConditionRule[];
+}
+
+export type AutomationActionType = "criar_atividade";
+
+export interface AutomationAction {
+  type: AutomationActionType;
+  activityType?: string;
+  outcome?: string;
+  dueInDays?: number | null;
+}
+
+export interface Automation {
+  id: string;
+  name: string;
+  trigger_type: AutomationTriggerType;
+  trigger_config: Record<string, unknown>;
+  condition: AutomationCondition;
+  actions: AutomationAction[];
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  deleted_at: string | null;
+}
+
+export type AutomationRunStatus = "sucesso" | "erro" | "ignorado";
+
+export interface AutomationRun {
+  id: string;
+  automation_id: string;
+  status: AutomationRunStatus;
+  context: Record<string, unknown>;
+  error_message: string | null;
+  ran_at: string;
+}
+
+export interface Goal {
+  id: string;
+  owner_id: string;
+  reference_month: string; // sempre dia 1 do mês, formato YYYY-MM-DD
+  target_value: number | null;
+  target_deals_count: number | null;
+  target_activities_count: number | null;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+}

@@ -423,27 +423,105 @@ uma mensagem chegando fora do CRM (no próprio Instagram/Facebook). O
 `ChannelProvider` já está desenhado para a integração real entrar depois
 sem refatorar a UI, mas a automação de recebimento é trabalho da Fase 8.
 
+## Fase 7 — Automações e dashboards: o que foi entregue
+
+- [x] **Motor de automações de verdade, rodando no Postgres**
+      (`supabase/migrations/0015_automation_engine.sql`) — as tabelas
+      `automations`/`automation_runs` já existiam desde a Fase 0 (migration
+      0008), mas nada as executava até agora. `evaluate_automation_condition()`
+      avalia uma condição (lista de regras campo/operador/valor, combinadas
+      com E) contra a linha que disparou o gatilho; `run_automation_actions()`
+      executa a ação (v1: só `criar_atividade`) e grava o resultado em
+      `automation_runs` (inclusive erros, sem derrubar a operação que
+      disparou — testei isso explicitamente)
+- [x] **Gatilhos por evento, disparando na hora** (trigger de banco):
+      `deal_estagio_mudou`, `deal_perdido` (em `deals`), `proposta_aceita`
+      (em `proposals`), `lead_criado` (em `leads` — ver limitação abaixo)
+- [x] **Gatilhos por tempo**: `deal_parado` (usa o `max_days_in_stage` já
+      existente no estágio) e `aniversario_contrato` (renovação de
+      manutenção em até 30 dias), avaliados por
+      `run_scheduled_automations()` — **precisa ser agendada** (ver
+      "Configuração obrigatória" abaixo)
+- [x] **Editor de automações** (`/automacoes`, admin cria/edita, todo mundo
+      lê): nome, gatilho, condição (regras livres, sem esquema fixo — o
+      campo é o nome da coluna no banco), ação (criar atividade com tipo/
+      descrição/prazo), ativar/desativar, log das últimas execuções com
+      status e mensagem de erro quando houver
+- [x] **Resumo em português** (`describeAutomation`, função pura testada em
+      `packages/core`) — lista as automações em uma frase, sem precisar
+      abrir o editor para entender o que cada uma faz
+- [x] **Metas mensais** (`/metas`): admin define meta de valor ganho,
+      negócios ganhos e atividades concluídas por usuário/mês; todo mundo
+      vê o próprio progresso em barras. O realizado vem do **cache local
+      offline** (deals/activities já sincronizados) — funciona mesmo sem
+      rede, só a configuração da meta em si depende de estar online
+- [x] **Dashboard** (`/dashboard`): pipeline aberto (contagem + valor),
+      ganhos/perdidos no mês (a partir do cache local), progresso da minha
+      meta, contagem de conversas com SLA estourado (Fase 6) com atalho
+      para a caixa de entrada, últimas automações disparadas
+
+**Limitação: `lead_criado` está configurável mas a ação não roda de
+verdade.** Um lead recém-criado ainda não tem negócio/contato/organização
+vinculado (só ganha isso ao ser convertido) — e a ação `criar_atividade`
+exige um desses três para saber onde registrar a atividade. A automação é
+avaliada e o resultado registrado em `automation_runs` normalmente (não
+quebra nada), mas a ação é pulada nesse caso específico. Testei esse
+comportamento explicitamente. Funciona de verdade para
+`deal_estagio_mudou`, `deal_perdido`, `proposta_aceita`, `deal_parado` e
+`aniversario_contrato`.
+
+**Configuração obrigatória em produção: agendar `run_scheduled_automations()`.**
+`deal_parado` e `aniversario_contrato` não têm um evento de banco para
+disparar sozinhos — precisam ser avaliados periodicamente. Isso requer a
+extensão `pg_cron` habilitada no projeto Supabase (Dashboard → Database →
+Extensions) e depois:
+
+```sql
+select cron.schedule(
+  'automations-diarias',
+  '0 8 * * *', -- todo dia às 8h
+  $$ select public.run_scheduled_automations(); $$
+);
+```
+
+Sem isso, essas duas automações ficam configuráveis na UI mas nunca
+disparam — só as automações de gatilho por evento funcionam sem esse
+passo.
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Automações/dashboards, WhatsApp Cloud API e integração real de
-  Instagram/Facebook (Fases 7–8)
+- WhatsApp Cloud API e integração real de Instagram/Facebook (Fase 8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 54
-testes — inclui os 5 novos casos de `calculateSlaStatus`) rodam limpos em
-todo o monorepo. `pnpm build:windows` exporta as 62 rotas estáticas sem
-erro, incluindo `/inbox`, `/inbox/[id]` e `/inbox/nova`. Testei com
-Playwright a tela de login (sem erros de console). As telas da caixa de
-entrada exigem sessão autenticada contra um Supabase real — não testadas
-neste ambiente por depender de credenciais que não tenho aqui, mesma
-limitação já registrada nas fases anteriores. Não testado: fluxo completo
-de conversa ponta a ponta (criar conversa → responder → SLA mudando de cor
-com o tempo real passando → vincular a negócio) contra um Supabase real, e
-o envio de WhatsApp de fato criando/atualizando a conversa (o código está
-lá, mas só roda de verdade com `wa.me` acessível e sessão real).
-Recomendo validar os limiares de SLA com a operação da Antena1 antes de
-divulgar a caixa de entrada como fonte de cobrança de tempo de resposta.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 64
+testes — inclui `describeAutomation`, `coerceAutomationConditionValue` e
+`calculateGoalProgress`) rodam limpos em todo o monorepo. `pnpm
+build:windows` exporta as 72 rotas estáticas sem erro, incluindo
+`/dashboard`, `/metas`, `/automacoes`, `/automacoes/nova` e
+`/automacoes/[id]`. Testei com Playwright a tela de login (sem erros de
+console).
+
+**O motor de automações em si foi validado de ponta a ponta** contra um
+Postgres local com as 15 migrations aplicadas em sequência (mesma
+metodologia das fases anteriores): criei automações reais para os 4
+gatilhos por evento e os 2 por tempo, e confirmei — via SQL direto, não só
+lendo o código — que: `deal_estagio_mudou` dispara e `deal_perdido` não
+(e vice-versa) dependendo do estágio de destino; condições com `gt`,
+`neq` e `contains` filtram corretamente; uma ação com tipo de atividade
+inválido loga `erro` com a mensagem do Postgres em vez de derrubar o
+`UPDATE` que disparou; `lead_criado` loga `sucesso` mas não cria atividade
+(sem parent); `run_scheduled_automations()` encontra e processa negócios
+parados e contratos perto de renovar corretamente. Não testado neste
+ambiente, por depender de um Supabase real: as telas autenticadas
+(`/automacoes`, `/metas`, `/dashboard`) contra dados de verdade, e o
+agendamento via `pg_cron` (só documentei o comando — não tenho como
+habilitar a extensão nem confirmar que ela dispara sozinha sem um projeto
+Supabase real). Recomendo configurar o `pg_cron` antes de contar com
+`deal_parado`/`aniversario_contrato` em produção, e revisar com a operação
+se metas dependem só de negócios "ganhos no mês da mudança de estágio" ou
+se deveria ser algo como "criados no mês" — usei `stage_entered_at` por
+ser o único timestamp de transição de estágio que já existia no schema.
 
 ## Decisões e pendências combinadas no briefing
 

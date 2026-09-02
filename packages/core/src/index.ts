@@ -20,3 +20,5 @@ export * from "./implementation/checklistTemplates";
 export * from "./implementation/materials";
 export * from "./implementation/deliveryReportPdf";
 export * from "./inbox/sla";
+export * from "./automations/describeAutomation";
+export * from "./goals/calculateGoalProgress";
