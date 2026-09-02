@@ -39,6 +39,7 @@ export default function AppLayout() {
         <Stack.Screen name="produtos/novo" options={{ title: "Novo produto", presentation: "modal" }} />
         <Stack.Screen name="produtos/[id]" options={{ title: "Editar produto", presentation: "modal" }} />
         <Stack.Screen name="proposta/[id]" options={{ title: "Proposta" }} />
+        <Stack.Screen name="implantacao/[id]" options={{ title: "Implantação" }} />
         <Stack.Screen name="contas/novo" options={{ title: "Nova organização", presentation: "modal" }} />
         <Stack.Screen name="contas/[id]/index" options={{ title: "Organização" }} />
         <Stack.Screen

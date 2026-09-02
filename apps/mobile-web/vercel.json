@@ -1,5 +1,8 @@
 {
-  "rewrites": [{ "source": "/p/:token", "destination": "/p/[token].html" }],
+  "rewrites": [
+    { "source": "/p/:token", "destination": "/p/[token].html" },
+    { "source": "/portal/:token", "destination": "/portal/[token].html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

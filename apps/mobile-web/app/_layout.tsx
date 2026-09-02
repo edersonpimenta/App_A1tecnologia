@@ -17,6 +17,7 @@ function ThemedStack() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
         <Stack.Screen name="p/[token]" />
+        <Stack.Screen name="portal/[token]" />
       </Stack>
     </>
   );

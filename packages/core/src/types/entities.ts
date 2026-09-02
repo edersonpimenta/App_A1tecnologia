@@ -224,13 +224,87 @@ export interface Lead extends BaseEntity {
   owner_id: string | null;
 }
 
+export type ImplementationStage =
+  | "contrato_assinado"
+  | "planejamento"
+  | "compra_logistica"
+  | "instalacao"
+  | "testes_homologacao"
+  | "entrega_tecnica"
+  | "suporte_garantia";
+
+export const IMPLEMENTATION_STAGES: ImplementationStage[] = [
+  "contrato_assinado",
+  "planejamento",
+  "compra_logistica",
+  "instalacao",
+  "testes_homologacao",
+  "entrega_tecnica",
+  "suporte_garantia",
+];
+
 export interface ImplementationProject extends BaseEntity {
   deal_id: string;
-  stage: string;
+  stage: ImplementationStage;
   scope: string | null;
   planned_end_date: string | null;
   technical_owner_id: string | null;
-  public_token: string; // usado no client_portal_links
+  public_token: string; // usado no portal do cliente (link público de acompanhamento)
+}
+
+export type InstallationServiceType =
+  | "gpon"
+  | "wifi"
+  | "iptv"
+  | "cftv"
+  | "telefonia"
+  | "cabeamento"
+  | "midia_indoor";
+
+export interface InstallationChecklist {
+  id: string;
+  implementation_project_id: string;
+  service_type: InstallationServiceType;
+  created_at: string;
+  created_by: string | null;
+}
+
+export interface InstallationChecklistItem {
+  id: string;
+  checklist_id: string;
+  label: string;
+  position: number;
+  done: boolean;
+  photo_url: string | null;
+  done_at: string | null;
+  done_by: string | null;
+}
+
+export interface MaterialPlanned {
+  id: string;
+  implementation_project_id: string;
+  product_id: string;
+  quantity_planned: number;
+}
+
+export interface MaterialConsumed {
+  id: string;
+  implementation_project_id: string;
+  product_id: string;
+  quantity_consumed: number;
+  recorded_at: string;
+  recorded_by: string | null;
+}
+
+export interface Occurrence {
+  id: string;
+  implementation_project_id: string;
+  description: string;
+  responsible_id: string | null;
+  due_date: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  created_by: string | null;
 }
 
 export interface AcceptanceTerm extends BaseEntity {
@@ -240,4 +314,19 @@ export interface AcceptanceTerm extends BaseEntity {
   accepted_ip: string;
   accepted_at: string;
   document_hash: string;
+}
+
+export type MaintenanceContractStatus = "ativo" | "suspenso" | "cancelado";
+
+export interface MaintenanceContract {
+  id: string;
+  implementation_project_id: string;
+  organization_id: string;
+  status: MaintenanceContractStatus;
+  start_date: string;
+  renewal_date: string | null;
+  recurring_value: number | null;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
 }

@@ -18,6 +18,7 @@ import { WhatsAppButton } from "../../../src/components/WhatsAppButton";
 import { SiteSurveySection } from "../../../src/components/SiteSurveySection";
 import { DealProductsSection } from "../../../src/components/DealProductsSection";
 import { ProposalsSection } from "../../../src/components/ProposalsSection";
+import { ImplementationSection } from "../../../src/components/ImplementationSection";
 import { formatCurrencyBRL, formatDaysAgo } from "../../../src/lib/formatters";
 
 export default function NegocioDetalheScreen() {
@@ -141,6 +142,7 @@ export default function NegocioDetalheScreen() {
 
         <DealProductsSection dealId={deal.id} />
         <ProposalsSection dealId={deal.id} />
+        <ImplementationSection dealId={deal.id} />
         <SiteSurveySection dealId={deal.id} organizationId={deal.organization_id} />
         <ActivitySection dealId={deal.id} />
         <NotesSection dealId={deal.id} />

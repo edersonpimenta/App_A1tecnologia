@@ -7,3 +7,9 @@ export function getAppBaseUrl(): string {
 export function getProposalPublicUrl(token: string): string {
   return `${getAppBaseUrl()}/p/${token}`;
 }
+
+/** Portal do cliente — link público de acompanhamento da implantação
+ * (versão simples decidida no briefing: sem login). */
+export function getImplementationPortalUrl(token: string): string {
+  return `${getAppBaseUrl()}/portal/${token}`;
+}

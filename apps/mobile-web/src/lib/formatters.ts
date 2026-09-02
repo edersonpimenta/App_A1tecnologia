@@ -55,3 +55,13 @@ export const DEAL_SOURCE_LABELS: Record<string, string> = {
   prospeccao_ativa: "Prospecção ativa",
   outro: "Outro",
 };
+
+export const IMPLEMENTATION_STAGE_LABELS: Record<string, string> = {
+  contrato_assinado: "Contrato assinado",
+  planejamento: "Planejamento",
+  compra_logistica: "Compra/logística",
+  instalacao: "Instalação",
+  testes_homologacao: "Testes e homologação",
+  entrega_tecnica: "Entrega técnica",
+  suporte_garantia: "Suporte/garantia",
+};

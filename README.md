@@ -327,27 +327,84 @@ para o link rastreável funcionar em produção** — se hospedar em outro lugar
 que não Netlify/Cloudflare Pages/Vercel, configure o equivalente (ex.:
 Nginx `try_files ... /p/[token].html`).
 
+## Fase 5 — Pós-venda e implantação: o que foi entregue
+
+- [x] **Projeto de implantação** (`/implantacao/[id]`): criado
+      automaticamente por trigger no banco quando um negócio vira "Ganho" —
+      estágio (`contrato_assinado` → `planejamento` → `compra_logistica` →
+      `instalacao` → `testes_homologacao` → `entrega_tecnica` →
+      `suporte_garantia`), escopo editável, dono técnico
+- [x] **Checklists de instalação por tipo de serviço** (GPON, Wi-Fi, IPTV,
+      CFTV, telefonia, cabeamento, mídia indoor): listas de itens em
+      `packages/core` (`INSTALLATION_CHECKLIST_TEMPLATES`) — **são rascunho**,
+      precisam de validação com o time técnico da Antena1 antes de virar
+      operação real; cada item aceita foto de evidência (upload direto ao
+      Storage, ver limitação abaixo)
+- [x] **Materiais planejados x consumidos**: comparação com destaque de
+      estouro (função pura testada em `packages/core`)
+- [x] **Ocorrências**: registro de problemas durante a instalação, com
+      responsável e prazo
+- [x] **Termo de aceite digital**: aceite simples (nome, documento, IP,
+      timestamp, hash do resumo do documento via `expo-crypto`) — mesma
+      decisão da Fase 0, sem assinatura pictórica nem provedor pago
+- [x] **Relatório de entrega em PDF**: mesmo padrão da Fase 3/4
+      (`expo-print` sobre HTML gerado por função pura testada), reúne
+      checklists com fotos, materiais com estouro destacado, ocorrências e
+      o termo de aceite
+- [x] **Contrato de manutenção recorrente**: status (ativo/suspenso/
+      cancelado), datas e valor — só o registro; cobrança recorrente de
+      verdade fica para integração futura com financeiro/ERP
+- [x] **Portal do cliente** (`/portal/[token]`): link público sem login,
+      mesma RPC `SECURITY DEFINER` já existente (`get_implementation_status_by_token`,
+      migration 0012) — mostra o estágio atual e o progresso do checklist
+
+**Limitação importante: esta fase é só online, ao contrário da Fase 3.** Os
+levantamentos técnicos (Fase 3) foram desenhados offline-first desde o
+início porque acontecem em campo, muitas vezes sem sinal dentro do hotel.
+Checklists de instalação, materiais, ocorrências, termo de aceite e
+contratos de manutenção **não passam pelo motor de sincronização** (SQLite +
+outbox) — leem e gravam direto no Supabase. Na prática, isso significa que
+o técnico precisa de conexão para marcar itens do checklist ou tirar fotos
+durante a instalação. Se isso for um problema real em campo (sinal fraco
+dentro do hotel na hora da instalação, e não só na visita técnica inicial),
+recomendo estender o motor de sync existente para essas tabelas numa fase
+futura — a infraestrutura (SYNCABLE_TABLES, outbox, photoQueue) já existe e
+foi desenhada para ser extensível; não decidi isso sozinho porque não
+estava no escopo pedido para a Fase 5 e adicionaria complexidade que
+ninguém pediu ainda.
+
+Mesmo fix de rewrite de rota dinâmica da Fase 4 (arquivo por rota no
+export estático) foi replicado proativamente para `/portal/[token]` em
+`_redirects` e `vercel.json`.
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Pós-venda/implantação, redes sociais, automações/dashboards, WhatsApp
-  Cloud API (Fases 5–8)
+- Redes sociais, automações/dashboards, WhatsApp Cloud API (Fases 6–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 35
-testes — inclui cálculo de CAPEX/OPEX/margem e geração de HTML da proposta)
-rodam limpos em todo o monorepo. `pnpm build:windows` exporta as 55 rotas
-estáticas sem erro. Simulei o rewrite de `/p/[token]` localmente
-(Playwright) e confirmei que a página pública carrega e trata
-graciosamente tanto um token inexistente quanto falha de rede (mostra "não
-encontrada" em vez de travar ou quebrar). Ainda não testado neste ambiente,
-por depender de dispositivo real e/ou credenciais que não tenho aqui:
-fluxo completo de proposta contra um Supabase real (criar produto → montar
-proposta → gerar PDF → cliente abrir o link e a visualização aparecer
-contada), e a regra de redirect real num host Netlify/Vercel de verdade
-(só simulei o mecanismo, não testei o arquivo `_redirects`/`vercel.json`
-num deploy real). Recomendo validar os dois antes de divulgar links de
-proposta a clientes.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 49
+testes — inclui templates de checklist, estouro de materiais e geração de
+HTML do relatório de entrega) rodam limpos em todo o monorepo.
+`pnpm build:windows` exporta as 58 rotas estáticas sem erro, incluindo
+`/implantacao/[id]` e `/portal/[token]`. Simulei o rewrite de
+`/portal/[token]` localmente (Playwright) e confirmei que a página pública
+carrega e trata graciosamente um token inexistente (mostra "Projeto não
+encontrado ou link expirado." em vez de travar). Confirmei também que
+rotas autenticadas com parâmetro dinâmico (`/negocio/[id]`,
+`/proposta/[id]`, `/implantacao/[id]`) dão 404 em recarregamento direto sem
+regra de rewrite — comportamento já existente antes desta fase, consistente
+entre todas elas (só os links públicos com token têm regra de rewrite,
+porque só eles precisam ser abertos "a frio" por alguém sem sessão). Ainda
+não testado neste ambiente, por depender de dispositivo real e/ou
+credenciais que não tenho aqui: fluxo completo de implantação contra um
+Supabase real (negócio ganho → trigger cria projeto → checklist com foto
+real do Storage → termo de aceite → relatório em PDF → cliente abrindo o
+portal e vendo o progresso certo), upload de fotos do checklist em
+condição de rede ruim, e a regra de redirect real num host Netlify/Vercel
+de verdade (só simulei o mecanismo). Recomendo validar os templates de
+checklist com o time técnico e o fluxo completo antes de usar em
+implantações reais.
 
 ## Decisões e pendências combinadas no briefing
 

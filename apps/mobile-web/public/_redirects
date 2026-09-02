@@ -3,3 +3,4 @@
 # /p/<token de verdade> direto (o link que o cliente recebe) dá 404, porque
 # não existe um arquivo com esse nome exato no disco.
 /p/*  /p/[token].html  200
+/portal/*  /portal/[token].html  200
