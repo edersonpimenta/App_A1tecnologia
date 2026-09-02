@@ -278,27 +278,76 @@ Para o padrão de uso real (um técnico, uma visita, um aparelho) isso não é
 um problema; se vira necessidade real depois, dá para adicionar sem mudar o
 modelo de dados.
 
+## Fase 4 — Propostas e catálogo: o que foi entregue
+
+- [x] **Catálogo de produtos** (`/produtos`): SKU, categoria, preço, custo —
+      só `admin_gestor` cria/edita (RLS), todo mundo lê
+- [x] **Produtos do negócio**: seção na ficha do negócio para montar a lista
+      de itens (catálogo → quantidade) que vai virar proposta
+- [x] **Montador de proposta com controle de versões**: cada "Nova versão"
+      fotografa os produtos do negócio no momento (tabela nova
+      `proposal_products`, migration 0014) — mudar os produtos do negócio
+      depois não altera propostas já criadas
+- [x] **CAPEX/OPEX/margem/desconto**: calculados em `packages/core` (função
+      pura testada) a partir dos itens — categoria "Recorrência" vira OPEX,
+      o resto vira CAPEX
+- [x] **Comparativo de arquitetura reutilizável** (GPON com ONT x Wi-Fi em
+      corredor): bloco fixo com 6 pontos de comparação, opcional por
+      proposta (toggle), o mesmo bloco no PDF e na página pública
+- [x] **PDF da proposta**: gerado localmente (`expo-print`, mesmo padrão da
+      Fase 3), com itens, totais e o comparativo quando incluído
+- [x] **Envio por WhatsApp e "e-mail"**: WhatsApp usa o `ClickToChatProvider`
+      da Fase 0 (mensagem com o link já preenchida); "e-mail" vira o menu de
+      compartilhar do sistema (`expo-sharing`) — decisão abaixo
+- [x] **Link rastreável** (`/p/[token]`): página pública, sem login, usando
+      só as RPCs `SECURITY DEFINER` (`get_proposal_by_token`,
+      `get_proposal_products_by_token`, `record_proposal_view` — migrations
+      0012/0014); contagem de visualizações exibida na proposta
+
+**Decisão: por que "e-mail" virou share sheet, não envio automático.**
+Enviar e-mail transacional de verdade precisa de um provedor (Resend, já
+citado no `.env.example`) e uma Edge Function — isso é infraestrutura nova
+com custo recorrente, que ninguém pediu explicitamente ainda. Abrir o menu
+de compartilhar do sistema (o usuário escolhe Gmail, WhatsApp, o que
+tiver) resolve o "enviar por e-mail" sem essa dependência. Se a Antena1
+quiser e-mail automático de verdade depois, é uma peça pequena de adicionar
+sobre essa mesma base.
+
+**🐛 Bug real encontrado e corrigido durante a validação:** o link
+rastreável (`/p/<token>`) dava 404 ao abrir direto no navegador. Causa: o
+build web estático (`output: "static"`) gera um arquivo por rota, e uma
+rota dinâmica como `/p/[token]` vira literalmente o arquivo
+`p/[token].html` no disco — sem uma regra de rewrite, o servidor não sabe
+mapear `/p/<token de verdade>` para esse arquivo. Corrigido com
+`apps/mobile-web/public/_redirects` (Netlify/Cloudflare Pages) e
+`apps/mobile-web/vercel.json` (Vercel), ambos reescrevendo `/p/*` →
+`/p/[token].html` com status 200. Testei localmente simulando a regra e
+confirmei que a página passa a carregar corretamente. **Isso é obrigatório
+para o link rastreável funcionar em produção** — se hospedar em outro lugar
+que não Netlify/Cloudflare Pages/Vercel, configure o equivalente (ex.:
+Nginx `try_files ... /p/[token].html`).
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Propostas/catálogo, pós-venda, redes sociais, automações/dashboards,
-  WhatsApp Cloud API (Fases 4–8)
+- Pós-venda/implantação, redes sociais, automações/dashboards, WhatsApp
+  Cloud API (Fases 5–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 24
-testes — lead scoring, conflito de sync, checklist de 12 seções e geração
-de HTML do PDF) rodam limpos em todo o monorepo. `pnpm build:windows`
-exporta as 46 rotas estáticas sem erro (inclui `/visita/nova` e
-`/visita/[surveyId]`), bundle cresceu de 1,7MB para 2,1MB com as novas
-dependências nativas (câmera, localização, SVG, view-shot, print, sharing)
-mas nada quebrou. Conferi visualmente (Playwright) que a tela de login
-continua renderizando sem erros de console. Ainda não testado neste
-ambiente, por depender de dispositivo real e/ou credenciais que não tenho
-aqui: captura de foto pela câmera de verdade, geolocalização real, o
-desenho da assinatura na tela, a abertura do PDF gerado, e o upload de
-fotos/assinatura contra um Storage Supabase real. Recomendo um teste de
-campo completo (uma visita técnica do início ao fim, em Android real, sem
-sinal e depois sincronizando) antes de liberar aos 4 usuários.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 35
+testes — inclui cálculo de CAPEX/OPEX/margem e geração de HTML da proposta)
+rodam limpos em todo o monorepo. `pnpm build:windows` exporta as 55 rotas
+estáticas sem erro. Simulei o rewrite de `/p/[token]` localmente
+(Playwright) e confirmei que a página pública carrega e trata
+graciosamente tanto um token inexistente quanto falha de rede (mostra "não
+encontrada" em vez de travar ou quebrar). Ainda não testado neste ambiente,
+por depender de dispositivo real e/ou credenciais que não tenho aqui:
+fluxo completo de proposta contra um Supabase real (criar produto → montar
+proposta → gerar PDF → cliente abrir o link e a visualização aparecer
+contada), e a regra de redirect real num host Netlify/Vercel de verdade
+(só simulei o mecanismo, não testei o arquivo `_redirects`/`vercel.json`
+num deploy real). Recomendo validar os dois antes de divulgar links de
+proposta a clientes.
 
 ## Decisões e pendências combinadas no briefing
 

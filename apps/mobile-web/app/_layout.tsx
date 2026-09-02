@@ -16,6 +16,7 @@ function ThemedStack() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(app)" />
+        <Stack.Screen name="p/[token]" />
       </Stack>
     </>
   );

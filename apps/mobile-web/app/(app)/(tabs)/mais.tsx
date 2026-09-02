@@ -6,8 +6,6 @@ import { useSession } from "../../../src/lib/SessionProvider";
 import { SyncStatusCard } from "../../../src/components/SyncStatusCard";
 
 const UPCOMING = [
-  ["Visita técnica digital (12 seções, offline, fotos geolocalizadas)", "Fase 3"],
-  ["Propostas/Orçamentos (CAPEX/OPEX, PDF, link rastreável)", "Fase 4"],
   ["Pós-venda e Implantação (checklist, materiais, entrega técnica)", "Fase 5"],
   ["Caixa de entrada de redes sociais", "Fase 6"],
   ["Automações (motor de workflow, cadências)", "Fase 7"],
@@ -34,6 +32,7 @@ export default function MaisScreen() {
         </Card>
 
         <Button label="🔍 Busca global" onPress={() => router.push("/busca")} />
+        <Button label="📦 Catálogo de produtos" variant="secondary" onPress={() => router.push("/produtos")} />
 
         <SyncStatusCard />
 

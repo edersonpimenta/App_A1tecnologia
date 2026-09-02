@@ -147,6 +147,45 @@ export interface Product extends BaseEntity {
   active: boolean;
 }
 
+export interface DealProduct {
+  id: string;
+  deal_id: string;
+  product_id: string;
+  quantity: number;
+  unit_price_override: number | null;
+  created_at: string;
+}
+
+export type ProposalStatus = "rascunho" | "enviada" | "em_analise" | "aceita" | "recusada";
+
+export interface Proposal extends BaseEntity {
+  deal_id: string;
+  version: number;
+  status: ProposalStatus;
+  scope: string | null;
+  capex_value: number | null;
+  opex_value: number | null;
+  discount_pct: number;
+  margin_pct: number | null;
+  file_url: string | null;
+  public_token: string;
+  sent_at: string | null;
+  valid_until: string | null;
+  include_architecture_comparison: boolean;
+}
+
+export interface ProposalProduct {
+  id: string;
+  proposal_id: string;
+  product_id: string | null;
+  product_name: string;
+  category: string | null;
+  quantity: number;
+  unit_price: number;
+  unit_cost: number | null;
+  created_at: string;
+}
+
 export interface Note extends BaseEntity {
   body: string;
   deal_id: string | null;

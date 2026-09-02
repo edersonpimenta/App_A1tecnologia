@@ -9,3 +9,6 @@ export * from "./leadScoring/calculateScore";
 export * from "./sync/conflictResolution";
 export * from "./siteSurvey/checklist";
 export * from "./siteSurvey/pdf";
+export * from "./proposal/calculations";
+export * from "./proposal/architectureComparison";
+export * from "./proposal/pdf";
