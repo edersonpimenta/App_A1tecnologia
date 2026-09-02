@@ -488,40 +488,150 @@ Sem isso, essas duas automações ficam configuráveis na UI mas nunca
 disparam — só as automações de gatilho por evento funcionam sem esse
 passo.
 
-## Pendente (próximas fases — ver seção 8 do briefing)
+## Fase 8 — WhatsApp Cloud API e integração real de Instagram/Facebook: o que foi entregue
 
-- WhatsApp Cloud API e integração real de Instagram/Facebook (Fase 8)
+**Esta é a última fase do roteiro combinado no briefing (seção 8).** Todo
+o código está escrito e revisado, mas **nada aqui pode rodar de verdade
+sem a Meta Business verificada** — pendência que já estava marcada desde
+a Fase 0 e continua em aberto. O que segue é a arquitetura "pronta para
+ligar": o dia que a verificação sair, ativar é trocar variável de
+ambiente + configurar secrets, não escrever código novo.
+
+- [x] **`CloudApiProvider` real** (WhatsApp): manda mensagem de texto ou
+      template pela Graph API, lista templates aprovados
+- [x] **`InstagramGraphApiProvider`/`FacebookGraphApiProvider`**: enviam
+      mensagem de verdade via Messenger Platform Send API
+- [x] **Correção de segurança em relação ao stub da Fase 0**: o stub
+      original tinha um construtor `{ accessToken, phoneNumberId }` — se
+      eu tivesse "implementado de verdade" daquele jeito, o token secreto
+      da Meta teria ido para dentro do bundle JS do app (Expo web/Android),
+      legível por qualquer pessoa que abrisse o DevTools. Os providers
+      agora só sabem *invocar* uma Edge Function (`FunctionsInvoker`,
+      injetado — normalmente `supabase.functions.invoke`, que já anexa a
+      sessão do usuário sozinho); o token nunca sai do servidor
+- [x] **Edge Function `send-channel-message`** (`supabase/functions/`):
+      autentica o usuário, confirma que é um dos 4 ativos, chama a Graph
+      API certa por canal usando secrets do Supabase, e já registra a
+      mensagem enviada em `conversations`/`messages` — fecha o ciclo sem
+      round-trip extra do cliente
+- [x] **Edge Function `meta-webhook`**: recebe mensagens inbound de
+      WhatsApp/Instagram/Facebook em tempo real (um único endpoint para os
+      3 — a Meta permite isso no mesmo App), verifica a assinatura
+      `X-Hub-Signature-256` contra o App Secret, e grava direto em
+      `conversations`/`messages`. **Isso substitui o "Nova conversa"
+      manual da Fase 6 para essas mensagens** — o registro manual continua
+      existindo como fallback (ex.: cliente escreveu antes do webhook estar
+      configurado)
+- [x] **Funções puras testadas** (`packages/core`): `parseMetaWebhookPayload`
+      normaliza os 3 formatos de payload da Meta em um formato único;
+      `verifyMetaWebhookSignature` faz a verificação HMAC-SHA256 com
+      comparação em tempo constante. São a referência — a Edge Function
+      (Deno, publicada separadamente do monorepo) replica a mesma lógica
+      porque não há um jeito direto de importar o pacote pnpm de dentro
+      dela; documentei isso no topo do arquivo
+- [x] **`useWhatsAppAction` atualizado**: no modo `cloud-api`, envia de
+      verdade (sem abrir `wa.me`) e não duplica o registro da conversa — a
+      Edge Function já registrou; no modo `click-to-chat` (padrão), nada
+      muda em relação à Fase 6
+- [x] **Card "Integrações"** (`/mais`): mostra o modo ativo de cada canal
+      (lido só de variável de ambiente, nunca chama a Graph API)
+
+### Configuração obrigatória — Fase 8
+
+Nada disto funciona sem os passos abaixo, todos feitos **fora deste
+repositório**, no painel da Meta for Developers e no projeto Supabase:
+
+1. **Verificar o Meta Business** (developers.facebook.com/business) — sem
+   isso, a Cloud API roda em modo teste com limites severos e nenhuma
+   integração de Instagram/Messenger é aprovada para produção.
+2. **Criar um App na Meta**, adicionar os produtos "WhatsApp" e "Messenger",
+   e vincular a Página do Facebook + a conta do Instagram (precisa ser
+   Instagram Business/Creator, conectada à Página).
+3. **WhatsApp**: pegar `WHATSAPP_CLOUD_API_PHONE_NUMBER_ID` e
+   `WHATSAPP_BUSINESS_ACCOUNT_ID` no painel do produto WhatsApp; gerar um
+   token de acesso **permanente** (token de usuário do sistema, não o
+   token temporário de 24h que aparece por padrão) → `WHATSAPP_CLOUD_API_TOKEN`.
+   Modelos de mensagem (HSM) usados fora da janela de 24h precisam ser
+   submetidos e aprovados pela Meta antes de funcionar.
+4. **Instagram/Facebook**: gerar Page Access Token de longa duração →
+   `META_PAGE_ACCESS_TOKEN` (+ `META_PAGE_ID`); token de acesso da conta do
+   Instagram → `META_IG_ACCESS_TOKEN` (+ `META_IG_USER_ID`).
+5. **App Secret** (Configurações do App → Básico) → `META_APP_SECRET`.
+6. **Configurar os secrets no Supabase** (nunca em `.env` do app):
+   ```bash
+   supabase secrets set \
+     WHATSAPP_CLOUD_API_TOKEN=... \
+     WHATSAPP_CLOUD_API_PHONE_NUMBER_ID=... \
+     WHATSAPP_BUSINESS_ACCOUNT_ID=... \
+     META_APP_SECRET=... \
+     META_WEBHOOK_VERIFY_TOKEN=escolha-uma-string-aleatoria \
+     META_PAGE_ACCESS_TOKEN=... \
+     META_PAGE_ID=... \
+     META_IG_ACCESS_TOKEN=... \
+     META_IG_USER_ID=...
+   ```
+7. **Publicar as Edge Functions**: `supabase functions deploy send-channel-message` e
+   `supabase functions deploy meta-webhook --no-verify-jwt` (o webhook é
+   chamado pela Meta, sem sessão de usuário — por isso `--no-verify-jwt`;
+   a segurança dele vem da verificação de assinatura, não de JWT).
+8. **Registrar o webhook** no painel da Meta (WhatsApp → Configuration e
+   Messenger → Webhooks): URL = `https://<projeto>.supabase.co/functions/v1/meta-webhook`,
+   verify token = o mesmo valor de `META_WEBHOOK_VERIFY_TOKEN`, e assinar
+   os campos `messages` (WhatsApp) e `messages` (Messenger/Instagram).
+9. **Trocar as variáveis do app**: `EXPO_PUBLIC_WHATSAPP_PROVIDER=cloud-api`
+   e/ou `EXPO_PUBLIC_SOCIAL_PROVIDER=graph-api` em `apps/mobile-web/.env`,
+   e rebuildar.
+
+## Pendente
+
+Nenhuma — as 9 fases do roteiro (seção 8 do briefing) foram entregues.
+O que fica em aberto não é trabalho de código, é configuração externa:
+
+- Verificação do Meta Business (bloqueia toda a Fase 8 — WhatsApp Cloud
+  API e integração real de Instagram/Facebook)
+- `pg_cron` habilitado no Supabase (bloqueia só `deal_parado`/
+  `aniversario_contrato` da Fase 7 — o resto das automações já funciona)
+- Brand book oficial da Antena1 (a paleta em `packages/ui/src/theme.ts` é
+  placeholder desde a Fase 0)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 64
-testes — inclui `describeAutomation`, `coerceAutomationConditionValue` e
-`calculateGoalProgress`) rodam limpos em todo o monorepo. `pnpm
-build:windows` exporta as 72 rotas estáticas sem erro, incluindo
-`/dashboard`, `/metas`, `/automacoes`, `/automacoes/nova` e
-`/automacoes/[id]`. Testei com Playwright a tela de login (sem erros de
-console).
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 72
+testes — inclui `parseMetaWebhookPayload` e `verifyMetaWebhookSignature`)
+rodam limpos em todo o monorepo. Confirmei que `supabase/functions/`
+(código Deno) não interfere no `tsc`/`eslint` do monorepo — nenhum
+`tsconfig`/`eslint` do workspace alcança aquele diretório, e os dois
+Edge Functions ficam de fora dos comandos `pnpm -r`. `pnpm build:windows`
+exporta as 72 rotas estáticas sem erro (mesma contagem da Fase 7 — esta
+fase não adiciona telas, só a arquitetura de envio/recebimento por trás
+dos canais já existentes). Testei com Playwright a tela de login (sem
+erros de console).
 
-**O motor de automações em si foi validado de ponta a ponta** contra um
-Postgres local com as 15 migrations aplicadas em sequência (mesma
-metodologia das fases anteriores): criei automações reais para os 4
-gatilhos por evento e os 2 por tempo, e confirmei — via SQL direto, não só
-lendo o código — que: `deal_estagio_mudou` dispara e `deal_perdido` não
-(e vice-versa) dependendo do estágio de destino; condições com `gt`,
-`neq` e `contains` filtram corretamente; uma ação com tipo de atividade
-inválido loga `erro` com a mensagem do Postgres em vez de derrubar o
-`UPDATE` que disparou; `lead_criado` loga `sucesso` mas não cria atividade
-(sem parent); `run_scheduled_automations()` encontra e processa negócios
-parados e contratos perto de renovar corretamente. Não testado neste
-ambiente, por depender de um Supabase real: as telas autenticadas
-(`/automacoes`, `/metas`, `/dashboard`) contra dados de verdade, e o
-agendamento via `pg_cron` (só documentei o comando — não tenho como
-habilitar a extensão nem confirmar que ela dispara sozinha sem um projeto
-Supabase real). Recomendo configurar o `pg_cron` antes de contar com
-`deal_parado`/`aniversario_contrato` em produção, e revisar com a operação
-se metas dependem só de negócios "ganhos no mês da mudança de estágio" ou
-se deveria ser algo como "criados no mês" — usei `stage_entered_at` por
-ser o único timestamp de transição de estágio que já existia no schema.
+**O que dá pra validar sem a Meta de verdade, validei.** As duas funções
+que fazem o trabalho sensível — normalizar o payload do webhook e
+verificar a assinatura HMAC — são puras e têm 8 testes cobrindo os 3
+formatos de payload (WhatsApp/Instagram/Messenger), payload adulterado,
+secret errado e header ausente/mal formado. A Edge Function `meta-webhook`
+replica essa mesma lógica (documentei a duplicação no topo do arquivo,
+já que Deno não importa o pacote pnpm do monorepo diretamente) — revisei
+os dois lados linha a linha para garantir que ficaram idênticos.
+
+**O que não dá pra validar aqui, e por quê:** as duas Edge Functions
+(`send-channel-message`, `meta-webhook`) e os providers reais
+(`CloudApiProvider`, `InstagramGraphApiProvider`,
+`FacebookGraphApiProvider`) não têm como ser testados de ponta a ponta
+neste ambiente — dependem de um App Meta real, WhatsApp Business Account
+verificada, Página/Instagram vinculados e tokens de acesso, nenhum dos
+quais eu tenho ou posso criar aqui (a verificação do Meta Business é uma
+pendência externa, confirmada desde o início do briefing). Escrevi o
+código lendo o contrato documentado da Graph API/Messenger Platform com
+cuidado, mas só um teste contra a API real confirma que endpoints,
+formato de payload e nomes de campo estão exatamente certos — a Meta
+ocasionalmente muda detalhes entre versões. **Antes de ativar em
+produção**, recomendo fortemente testar cada canal isoladamente num
+ambiente de homologação com uma WhatsApp Business Account/App de teste da
+Meta, começando pelo envio de texto simples, depois template, depois o
+webhook de recebimento — nessa ordem.
 
 ## Decisões e pendências combinadas no briefing
 
@@ -530,7 +640,7 @@ ser o único timestamp de transição de estágio que já existia no schema.
 | Papéis dos 4 usuários | 1 admin_gestor + 2 vendedores + 1 técnico |
 | Migração de dados de sistema anterior | Não há — base começa zerada |
 | Assinatura eletrônica | Nenhuma paga na v1 — aceite simples (checkbox + IP + timestamp + hash), interface pronta para plugar ZapSign/Clicksign depois |
-| Meta Business (Instagram/Facebook) | Ainda não verificada — Fases 6 e 8 rodam em modo mock até a verificação |
+| Meta Business (Instagram/Facebook) | Ainda não verificada — a Fase 8 entrega a integração real (WhatsApp Cloud API + Instagram/Facebook), mas ela só liga depois da verificação; até lá o app roda no modo mock da Fase 6 (registro manual) |
 | LinkedIn | Não implementado — `ChannelProvider` genérico permite plugar depois |
 | Telefonia/PABX | Não integrado — apenas discador nativo + registro manual |
 | ERP/financeiro | Não integrado — webhooks/API REST documentados para uso futuro via n8n/Zapier/Make |
@@ -539,6 +649,11 @@ ser o único timestamp de transição de estágio que já existia no schema.
 ## Segurança e LGPD
 
 - Nenhuma credencial em código — tudo via variáveis de ambiente (`.env.example` documenta todas).
+- Tokens de acesso da Meta (WhatsApp/Instagram/Facebook, Fase 8) só existem
+  como Supabase secrets, do lado do servidor — nunca em variável
+  `EXPO_PUBLIC_*` nem em qualquer lugar que vá para o bundle do cliente.
+  O app só invoca Edge Functions autenticadas; quem fala com a Graph API é
+  o servidor.
 - RLS habilitado em 100% das tabelas; links públicos (proposta, portal do
   cliente) passam por funções RPC `SECURITY DEFINER` que só devolvem os
   campos necessários, nunca acesso direto às tabelas.

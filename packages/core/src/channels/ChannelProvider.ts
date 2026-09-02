@@ -39,3 +39,18 @@ export interface ChannelProvider {
   getConversation(conversationId: string): Promise<ChannelConversation | null>;
   listMessages(conversationId: string): Promise<ChannelMessage[]>;
 }
+
+/**
+ * Assinatura de `supabase.functions.invoke` — injetada nos providers que
+ * precisam enviar mensagem de verdade (Cloud API), em vez de cada provider
+ * importar o cliente Supabase diretamente. Isso mantém packages/core sem
+ * dependência de infraestrutura concreta, e é o que permite que o token de
+ * acesso da Meta nunca precise existir no bundle do cliente: quem tem o
+ * token é a Edge Function (supabase/functions/send-channel-message), rodando
+ * no servidor; o cliente só chama a função autenticado com sua própria
+ * sessão, que o SDK do Supabase já anexa sozinho.
+ */
+export type FunctionsInvoker = (
+  functionName: string,
+  body: unknown,
+) => Promise<{ data: unknown; error: { message: string } | null }>;
