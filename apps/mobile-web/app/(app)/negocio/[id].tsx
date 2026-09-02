@@ -15,6 +15,7 @@ import { ActivitySection } from "../../../src/components/ActivitySection";
 import { NotesSection } from "../../../src/components/NotesSection";
 import { AttachmentsSection } from "../../../src/components/AttachmentsSection";
 import { WhatsAppButton } from "../../../src/components/WhatsAppButton";
+import { SiteSurveySection } from "../../../src/components/SiteSurveySection";
 import { formatCurrencyBRL, formatDaysAgo } from "../../../src/lib/formatters";
 
 export default function NegocioDetalheScreen() {
@@ -136,6 +137,7 @@ export default function NegocioDetalheScreen() {
             : null}
         </View>
 
+        <SiteSurveySection dealId={deal.id} organizationId={deal.organization_id} />
         <ActivitySection dealId={deal.id} />
         <NotesSection dealId={deal.id} />
         <AttachmentsSection dealId={deal.id} />

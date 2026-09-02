@@ -3,7 +3,13 @@
  * colunas em um único lugar, usada tanto para montar SQL do SQLite local
  * quanto para saber o que selecionar/enviar ao Supabase.
  */
-export type SyncableTableName = "organizations" | "contacts" | "deals" | "activities" | "notes";
+export type SyncableTableName =
+  | "organizations"
+  | "contacts"
+  | "deals"
+  | "activities"
+  | "notes"
+  | "site_surveys";
 
 export const SYNCABLE_TABLES: Record<SyncableTableName, readonly string[]> = {
   organizations: [
@@ -92,6 +98,19 @@ export const SYNCABLE_TABLES: Record<SyncableTableName, readonly string[]> = {
     "created_by",
     "deleted_at",
   ],
+  site_surveys: [
+    "id",
+    "deal_id",
+    "organization_id",
+    "sections",
+    "responsible_id",
+    "signature_url",
+    "signed_at",
+    "created_at",
+    "updated_at",
+    "created_by",
+    "deleted_at",
+  ],
 };
 
 /** Campos booleanos armazenados como INTEGER 0/1 no SQLite. */
@@ -102,6 +121,7 @@ export const BOOLEAN_COLUMNS: Partial<Record<SyncableTableName, string[]>> = {
 /** Campos armazenados como JSON (TEXT) no SQLite. */
 export const JSON_COLUMNS: Partial<Record<SyncableTableName, string[]>> = {
   deals: ["tags"],
+  site_surveys: ["sections"],
 };
 
 export const READONLY_CACHE_TABLES = ["pipelines", "pipeline_stages"] as const;

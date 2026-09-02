@@ -30,7 +30,22 @@
       "display": "standalone",
       "startUrl": "/"
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O CRM Antena1 usa a câmera para fotografar a infraestrutura durante a visita técnica."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O CRM Antena1 usa a localização para geolocalizar as fotos da visita técnica."
+        }
+      ]
+    ],
     "extra": {
       "router": {
         "origin": false

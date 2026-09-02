@@ -116,6 +116,39 @@ export function getDb(): Promise<SQLite.SQLiteDatabase> {
           _synced_at TEXT
         );
 
+        CREATE TABLE IF NOT EXISTS site_surveys (
+          id TEXT PRIMARY KEY,
+          deal_id TEXT NOT NULL,
+          organization_id TEXT NOT NULL,
+          sections TEXT NOT NULL DEFAULT '{}',
+          responsible_id TEXT,
+          signature_url TEXT,
+          signed_at TEXT,
+          created_at TEXT,
+          updated_at TEXT,
+          created_by TEXT,
+          deleted_at TEXT,
+          _dirty INTEGER NOT NULL DEFAULT 0,
+          _synced_at TEXT
+        );
+
+        -- Fotos não passam pela fila genérica (outbox): o arquivo precisa
+        -- ser enviado ao Storage antes da linha existir no Supabase — ver
+        -- src/offline/photoQueue.ts. local_uri é o arquivo no dispositivo
+        -- (sempre existe); remote_path só é preenchido depois do upload.
+        CREATE TABLE IF NOT EXISTS site_survey_photos (
+          id TEXT PRIMARY KEY,
+          site_survey_id TEXT NOT NULL,
+          section_key TEXT NOT NULL,
+          local_uri TEXT NOT NULL,
+          remote_path TEXT,
+          latitude REAL,
+          longitude REAL,
+          taken_at TEXT NOT NULL,
+          created_by TEXT,
+          uploaded INTEGER NOT NULL DEFAULT 0
+        );
+
         CREATE TABLE IF NOT EXISTS pipelines (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,

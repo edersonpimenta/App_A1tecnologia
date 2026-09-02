@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { READONLY_CACHE_TABLES, SYNCABLE_TABLES, type SyncableTableName } from "./tables";
 import { useSyncStore } from "./syncStore";
 import { toSqlValue, type SqlValue } from "./offlineStore";
+import { pushPendingPhotos, uploadSignatureIfLocal } from "./photoQueue";
 
 const EPOCH = "1970-01-01T00:00:00.000Z";
 
@@ -26,6 +27,17 @@ async function pushOutbox() {
     const payload = JSON.parse(row.payload) as Record<string, unknown>;
 
     try {
+      // A assinatura da visita técnica pode ter sido capturada offline —
+      // "signature_url" ainda aponta pro arquivo local. Resolve para o
+      // caminho remoto só no payload enviado; a linha local continua
+      // apontando pro arquivo no dispositivo (é o que a UI local usa).
+      if (row.table_name === "site_surveys" && typeof payload.signature_url === "string") {
+        payload.signature_url = await uploadSignatureIfLocal(
+          row.record_id,
+          payload.signature_url as string,
+        );
+      }
+
       if (row.operation === "delete") {
         const { error } = await supabase
           .from(row.table_name)
@@ -166,6 +178,7 @@ export function runFullSync(): Promise<void> {
   syncInFlight = (async () => {
     try {
       await pushOutbox();
+      await pushPendingPhotos();
       await pullChanges();
       await refreshSyncCounts();
       setLastSynced(new Date().toISOString());

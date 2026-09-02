@@ -231,27 +231,74 @@ etc.) e não é o caso de uso citado no briefing (que é sobre a **visita
 técnica**, Fase 3 — fotos daquele formulário terão sua própria fila,
 desenhada junto com o formulário).
 
+## Fase 3 — Visita técnica digital: o que foi entregue
+
+- [x] **Checklist de 12 seções** (`packages/core/src/siteSurvey/checklist.ts`):
+      dados gerais, infraestrutura civil, sala técnica, backbone atual,
+      distribuição por andar, elétrica, Wi-Fi atual, TV/IPTV, telefonia,
+      CFTV, materiais estimados, observações gerais. **Rascunho a validar** —
+      ver aviso abaixo.
+- [x] **Formulário 100% offline**: `site_surveys` entrou na mesma
+      infraestrutura da Fase 2 (SQLite local + outbox); cada seção
+      autosalva localmente 400ms depois de parar de digitar, sem depender
+      de rede em nenhum momento
+- [x] **Fotos geolocalizadas**: câmera (`expo-image-picker`) + GPS
+      (`expo-location`) no momento da captura; arquivo persistido no
+      dispositivo (não na cache, que o SO pode limpar) e enviado ao Storage
+      numa fila própria quando a conexão volta — a `site_survey_photos` não
+      usa o outbox genérico porque precisa subir o arquivo *antes* de a
+      linha existir no Supabase
+- [x] **Assinatura do responsável**: pad de assinatura desenhado
+      (`react-native-svg` + captura de toque, sem biblioteca de canvas
+      pesada), exportado como imagem (`react-native-view-shot`) e resolvido
+      para o Storage só no momento do envio — a assinatura local nunca é
+      bloqueada por falta de sinal
+- [x] **PDF do levantamento**: gerado localmente (`expo-print`, sem
+      servidor) com as 12 seções, fotos e assinatura; abre o menu de
+      compartilhar do sistema (`expo-sharing`) — funciona offline porque usa
+      só os arquivos já no dispositivo
+- [x] Integrado à ficha do negócio (seção "Visita técnica" com progresso e
+      atalho para retomar o preenchimento)
+
+**⚠️ Aviso sobre o conteúdo do checklist:** o briefing cita "o checklist
+técnico-comercial de visita GPON (12 seções) já usado pela Antena1" como
+ativo a digitalizar, mas o documento em si não foi anexado a este projeto.
+As 12 seções implementadas são uma proposta de boa prática para
+levantamento GPON/Wi-Fi/IPTV/CFTV/telefonia em hotelaria — **precisam ser
+comparadas com o formulário real da empresa antes de ir para campo**.
+Ajustar é só editar a lista em `checklist.ts`: o formulário, o progresso e o
+PDF são todos gerados a partir dela, nenhuma tela precisa mudar.
+
+**Limitação conhecida:** só as fotos e a assinatura capturadas *neste
+dispositivo* aparecem localmente — se dois técnicos revezarem a mesma
+visita em aparelhos diferentes, cada um só vê as próprias fotos até haver
+sinal (a sincronização de volta busca as respostas de texto de todo mundo,
+mas não baixa fotos de outros dispositivos para o armazenamento local).
+Para o padrão de uso real (um técnico, uma visita, um aparelho) isso não é
+um problema; se vira necessidade real depois, dá para adicionar sem mudar o
+modelo de dados.
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Visita técnica digital, propostas/catálogo, pós-venda, redes sociais,
-  automações/dashboards, WhatsApp Cloud API (Fases 3–8)
+- Propostas/catálogo, pós-venda, redes sociais, automações/dashboards,
+  WhatsApp Cloud API (Fases 4–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 11
-testes — 6 de lead scoring + 5 da regra de conflito) rodam limpos em todo o
-monorepo. `pnpm build:windows` exporta as 42 rotas estáticas sem erro
-(inclui `/conflitos`); resolvi um erro real de bundling do `expo-sqlite` no
-Web (import de `.wasm`) ajustando o `metro.config.js` — sem esse ajuste o
-build quebrava. Conferi visualmente (Playwright, build servido localmente)
-que a tela de login renderiza sem erros de console após a mudança. As 13
-migrations continuam validadas com teste funcional real (Fase 0). Ainda não
-testado neste ambiente: o fluxo de sincronização de verdade (criar dado
-offline → reconectar → conferir que chegou no Supabase → editar dos dois
-lados → conferir que gera conflito) e o build Android via EAS — ambos
-precisam, respectivamente, de um projeto Supabase real e de uma conta EAS,
-que não tenho aqui. Recomendo testar esse fluxo assim que houver um projeto
-Supabase configurado, antes de distribuir aos 4 usuários.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 24
+testes — lead scoring, conflito de sync, checklist de 12 seções e geração
+de HTML do PDF) rodam limpos em todo o monorepo. `pnpm build:windows`
+exporta as 46 rotas estáticas sem erro (inclui `/visita/nova` e
+`/visita/[surveyId]`), bundle cresceu de 1,7MB para 2,1MB com as novas
+dependências nativas (câmera, localização, SVG, view-shot, print, sharing)
+mas nada quebrou. Conferi visualmente (Playwright) que a tela de login
+continua renderizando sem erros de console. Ainda não testado neste
+ambiente, por depender de dispositivo real e/ou credenciais que não tenho
+aqui: captura de foto pela câmera de verdade, geolocalização real, o
+desenho da assinatura na tela, a abertura do PDF gerado, e o upload de
+fotos/assinatura contra um Storage Supabase real. Recomendo um teste de
+campo completo (uma visita técnica do início ao fim, em Android real, sem
+sinal e depois sincronizando) antes de liberar aos 4 usuários.
 
 ## Decisões e pendências combinadas no briefing
 

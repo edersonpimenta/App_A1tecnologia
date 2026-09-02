@@ -33,6 +33,8 @@ export default function AppLayout() {
         <Stack.Screen name="conflitos" options={{ title: "Conflitos de sincronização" }} />
         <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
         <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />
+        <Stack.Screen name="visita/nova" options={{ title: "Nova visita técnica" }} />
+        <Stack.Screen name="visita/[surveyId]" options={{ title: "Visita técnica" }} />
         <Stack.Screen name="contas/novo" options={{ title: "Nova organização", presentation: "modal" }} />
         <Stack.Screen name="contas/[id]/index" options={{ title: "Organização" }} />
         <Stack.Screen
