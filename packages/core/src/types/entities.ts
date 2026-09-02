@@ -1,0 +1,181 @@
+/**
+ * Tipos de domínio espelhando o schema em supabase/migrations.
+ *
+ * Estes tipos são mantidos manualmente na Fase 0. A partir da Fase 1,
+ * considerar substituir por tipos gerados via
+ * `supabase gen types typescript --local` para evitar divergência do schema.
+ */
+import type { UserRole } from "./roles";
+
+export interface BaseEntity {
+  id: string;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  deleted_at: string | null;
+}
+
+export interface Profile {
+  id: string; // = auth.users.id
+  full_name: string;
+  email: string;
+  role: UserRole;
+  phone: string | null;
+  avatar_url: string | null;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type OrganizationType =
+  | "hotel"
+  | "flat"
+  | "resort"
+  | "pousada"
+  | "rede_hoteleira"
+  | "varejo"
+  | "outro";
+
+export interface Organization extends BaseEntity {
+  name: string;
+  cnpj: string | null;
+  type: OrganizationType;
+  units_count: number | null; // nº de UHs
+  stores_count: number | null; // nº de lojas (varejo)
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  website: string | null;
+  social_links: Record<string, string> | null;
+  brand_network: string | null;
+  segment: string | null;
+  owner_id: string | null;
+}
+
+export type ContactDecisionRole =
+  | "decisor"
+  | "influenciador"
+  | "tecnico"
+  | "financeiro"
+  | "outro";
+
+export interface Contact extends BaseEntity {
+  organization_id: string;
+  name: string;
+  job_title: string | null;
+  decision_role: ContactDecisionRole;
+  phone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  linkedin_url: string | null;
+  preferred_channel: "whatsapp" | "email" | "telefone" | "outro" | null;
+  lgpd_opt_in: boolean;
+  lgpd_opt_in_at: string | null;
+  owner_id: string | null;
+}
+
+export interface Pipeline extends BaseEntity {
+  name: string;
+  is_default: boolean;
+  archived: boolean;
+}
+
+export interface PipelineStage extends BaseEntity {
+  pipeline_id: string;
+  name: string;
+  position: number;
+  color: string;
+  probability: number; // 0-100
+  max_days_in_stage: number | null;
+  is_won: boolean;
+  is_lost: boolean;
+}
+
+export type DealSourceType =
+  | "indicacao"
+  | "site"
+  | "redes_sociais"
+  | "evento"
+  | "prospeccao_ativa"
+  | "outro";
+
+export interface Deal extends BaseEntity {
+  title: string;
+  organization_id: string;
+  pipeline_id: string;
+  stage_id: string;
+  estimated_value: number | null;
+  final_value: number | null;
+  product_ids: string[];
+  probability: number | null;
+  expected_close_date: string | null;
+  source: DealSourceType | null;
+  owner_id: string;
+  lost_reason: string | null;
+  competitor: string | null;
+  tags: string[];
+  stage_entered_at: string;
+}
+
+export type ActivityType =
+  | "ligacao"
+  | "whatsapp"
+  | "email"
+  | "reuniao"
+  | "visita_tecnica"
+  | "tarefa";
+
+export interface Activity extends BaseEntity {
+  type: ActivityType;
+  deal_id: string | null;
+  contact_id: string | null;
+  organization_id: string | null;
+  owner_id: string;
+  due_at: string | null;
+  completed_at: string | null;
+  duration_minutes: number | null;
+  outcome: string | null;
+  notes: string | null;
+}
+
+export interface Product extends BaseEntity {
+  sku: string;
+  name: string;
+  category: string;
+  unit_price: number;
+  unit_cost: number | null;
+  unit: string;
+  active: boolean;
+}
+
+export type LeadClassification = "quente" | "morno" | "frio";
+
+export interface Lead extends BaseEntity {
+  organization_name: string;
+  contact_name: string;
+  contact_phone: string | null;
+  contact_email: string | null;
+  score: number;
+  classification: LeadClassification;
+  source: DealSourceType | null;
+  converted_deal_id: string | null;
+  owner_id: string | null;
+}
+
+export interface ImplementationProject extends BaseEntity {
+  deal_id: string;
+  stage: string;
+  scope: string | null;
+  planned_end_date: string | null;
+  technical_owner_id: string | null;
+  public_token: string; // usado no client_portal_links
+}
+
+export interface AcceptanceTerm extends BaseEntity {
+  implementation_project_id: string;
+  signer_name: string;
+  signer_document: string | null;
+  accepted_ip: string;
+  accepted_at: string;
+  document_hash: string;
+}

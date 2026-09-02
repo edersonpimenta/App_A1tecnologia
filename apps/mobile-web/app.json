@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "CRM Antena1",
+    "slug": "crm-antena1",
+    "scheme": "crmantena1",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "platforms": ["android", "web"],
+    "android": {
+      "package": "br.com.antena1.crm",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A2A43"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/favicon.png",
+      "name": "CRM Antena1",
+      "shortName": "CRM Antena1",
+      "lang": "pt-BR",
+      "description": "CRM comercial interno da Antena1 Tecnologia",
+      "themeColor": "#0A2A43",
+      "backgroundColor": "#FFFFFF",
+      "display": "standalone",
+      "startUrl": "/"
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}

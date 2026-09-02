@@ -1,0 +1,19 @@
+{
+  "name": "crm-antena1",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CRM interno da Antena1 Tecnologia — Windows (PWA) + Android",
+  "scripts": {
+    "dev:app": "pnpm --filter @crm-antena1/mobile-web start",
+    "dev:web": "pnpm --filter @crm-antena1/mobile-web web",
+    "build:android": "pnpm --filter @crm-antena1/mobile-web build:android",
+    "build:windows": "pnpm --filter @crm-antena1/mobile-web build:web",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint"
+  },
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": ">=20"
+  }
+}
