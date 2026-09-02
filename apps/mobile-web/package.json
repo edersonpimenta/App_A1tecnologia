@@ -17,8 +17,10 @@
     "@crm-antena1/ui": "workspace:*",
     "@expo/metro-runtime": "~57.0.15",
     "@supabase/supabase-js": "^2.45.4",
+    "@tanstack/react-query": "^5.102.8",
     "expo": "~57.0.19",
     "expo-constants": "~57.0.17",
+    "expo-document-picker": "~57.0.1",
     "expo-font": "~57.0.3",
     "expo-linking": "~57.0.9",
     "expo-router": "~57.0.18",
@@ -36,7 +38,8 @@
     "react-native-screens": "~4.26.0",
     "react-native-url-polyfill": "^2.0.0",
     "react-native-web": "~0.21.0",
-    "react-native-worklets": "0.10.1"
+    "react-native-worklets": "0.10.1",
+    "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

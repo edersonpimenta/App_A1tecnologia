@@ -11,7 +11,7 @@ roadmap de fases e decisões já tomadas.
 |---|---|
 | App (mobile + web) | React Native + Expo + Expo Router |
 | Windows | PWA instalável (build web do Expo) |
-| Estado | Zustand (UI) + TanStack Query (dados) — chega na Fase 1 |
+| Estado | Zustand (UI) + TanStack Query (dados) |
 | UI | NativeWind + design system próprio (`packages/ui`) |
 | Backend | Supabase (Postgres + Auth + Storage + Realtime + Edge Functions) |
 | Offline | expo-sqlite + WatermelonDB — chega na Fase 2 |
@@ -117,25 +117,71 @@ pnpm typecheck    # checagem de tipos em todos os pacotes
       `site-survey-photos`, `proposals`, `avatars`)
 - [x] `.env.example` documentando todas as integrações previstas
 
+## Fase 1 — CRM núcleo: o que foi entregue
+
+A partir desta fase o time comercial já consegue usar o app de verdade
+(cadastrar organização, criar negócio, mover no funil, registrar atividade,
+enviar WhatsApp) — falta só apontar para um projeto Supabase real.
+
+- [x] **Navegação reestruturada**: `(app)` virou uma Stack contendo o grupo
+      `(tabs)`; telas de detalhe (negócio, organização, contato) empilham por
+      cima da barra de abas em vez de virarem aba, como em qualquer app mobile
+- [x] **Organizações**: lista com busca, ficha 360º (contatos/negócios/
+      atividades/notas/anexos), criar/editar
+- [x] **Contatos**: CRUD vinculado à organização, papel na decisão, opt-in LGPD
+- [x] **Pipeline Kanban**: colunas por estágio com total em R$ e contagem,
+      troca de funil (múltiplos pipelines), alerta visual de "negócio
+      esfriando" (`max_days_in_stage` do estágio), mover de estágio por chip
+      selector no próprio card (drag-and-drop de verdade fica para um
+      refinamento futuro — ver nota abaixo)
+- [x] **Ficha do negócio**: dados, mover estágio (com motivo obrigatório ao
+      marcar como perdido), contatos vinculados, atividades, notas, anexos
+- [x] **Atividades**: registro rápido (ligação/WhatsApp/e-mail/reunião/tarefa),
+      tela "Minhas tarefas" (pendentes/todas) com link para o negócio/organização
+- [x] **Notas e anexos**: notas de texto e upload de arquivos para o Supabase
+      Storage (bucket privado `attachments`, URL assinada sob demanda)
+- [x] **Busca global**: organizações, contatos e negócios por nome/título
+- [x] **WhatsApp click-to-chat**: botão nos contatos e nos negócios; abre o
+      `wa.me` e já registra a atividade "WhatsApp enviado" automaticamente
+      (registro manual assistido, seção 6.1 do briefing)
+- [x] Camada de dados: TanStack Query (cache/mutations) + Zustand (estado de
+      UI do Kanban) em `apps/mobile-web/src/api`
+
+**Nota sobre drag-and-drop:** o briefing pede Kanban com drag-and-drop. Dado
+que o alvo é Android + Web com a mesma base, implementei a troca de estágio
+por um seletor de chips no próprio card (funciona igual nas duas
+plataformas, sem biblioteca extra). Arrastar de verdade (mouse no Windows,
+toque no Android) é um refinamento de UX que pode entrar depois com uma
+biblioteca dedicada — o modelo de dados e a mutation (`useMoveDealStage`) já
+são os mesmos que uma UI de arrastar-e-soltar usaria.
+
+**Ainda não implementado dentro do escopo da Fase 1** (explicitamente
+adiado, não esquecido): seleção múltipla e ações em massa, filtros salvos,
+visão Lista/Calendário/Forecast do pipeline (só Kanban por enquanto),
+importação CSV/Excel, enriquecimento por CNPJ, detecção/mesclagem de
+duplicados, sincronização com Google Calendar, cadência automática de
+follow-up (isso é motor de automação — Fase 7).
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Telas reais de Pipeline/Contas/Atividades (Fase 1) — hoje são placeholders
-  navegáveis para validar a estrutura
 - Offline-first (SQLite local + sync) e build Android empacotado (Fase 2)
 - Visita técnica digital, propostas/catálogo, pós-venda, redes sociais,
   automações/dashboards, WhatsApp Cloud API (Fases 3–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` rodam limpos.
-`pnpm build:windows` (`expo export -p web`) gera o PWA com sucesso — o login
-foi conferido visualmente (build estático servido localmente). As 13
-migrations foram aplicadas em sequência num Postgres real (schemas `auth`/
-`storage` simulados) e um teste funcional confirmou: criação automática de
-`profile` no primeiro login, criação automática do projeto de implantação ao
-mover um negócio para o estágio "Ganho", e registro correto no `audit_log`.
-Ainda não testado neste ambiente: build Android real (requer conta EAS) e
-login de verdade contra um projeto Supabase (requer credenciais reais).
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` rodam limpos em
+todo o monorepo. `pnpm build:windows` (`expo export -p web`) gera o PWA com
+sucesso — todas as 40 rotas estáticas (incluindo as novas telas de
+organizações/negócios/contatos/busca) exportam sem erro, e o redirecionamento
+para `/login` quando não autenticado foi conferido visualmente num build
+servido localmente. As 13 migrations do banco foram validadas na Fase 0 com
+teste funcional real (Postgres). Ainda não testado neste ambiente: as novas
+telas com dados reais (Kanban, formulários, upload de anexo) precisam de um
+projeto Supabase de verdade — não há como simular isso sem credenciais, então
+a validação aqui ficou em tipos/lint/build; recomendo testar o fluxo completo
+(criar organização → negócio → mover estágio → WhatsApp) assim que houver um
+projeto Supabase configurado.
 
 ## Decisões e pendências combinadas no briefing
 

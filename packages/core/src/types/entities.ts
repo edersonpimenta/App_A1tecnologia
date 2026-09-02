@@ -106,7 +106,6 @@ export interface Deal extends BaseEntity {
   stage_id: string;
   estimated_value: number | null;
   final_value: number | null;
-  product_ids: string[];
   probability: number | null;
   expected_close_date: string | null;
   source: DealSourceType | null;
@@ -146,6 +145,30 @@ export interface Product extends BaseEntity {
   unit_cost: number | null;
   unit: string;
   active: boolean;
+}
+
+export interface Note extends BaseEntity {
+  body: string;
+  deal_id: string | null;
+  contact_id: string | null;
+  organization_id: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  file_name: string;
+  file_url: string; // caminho no Storage (bucket privado) — gerar signed URL para abrir
+  mime_type: string | null;
+  size_bytes: number | null;
+  organization_id: string | null;
+  deal_id: string | null;
+  contact_id: string | null;
+  site_survey_id: string | null;
+  proposal_id: string | null;
+  implementation_project_id: string | null;
+  created_at: string;
+  created_by: string | null;
+  deleted_at: string | null;
 }
 
 export type LeadClassification = "quente" | "morno" | "frio";

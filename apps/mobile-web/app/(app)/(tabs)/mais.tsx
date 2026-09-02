@@ -1,12 +1,14 @@
 import React from "react";
 import { Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Button, Card, Screen, spacing, useTheme } from "@crm-antena1/ui";
-import { useSession } from "../../src/lib/SessionProvider";
+import { useSession } from "../../../src/lib/SessionProvider";
 
 const UPCOMING = [
   ["Visita técnica digital (12 seções, offline, fotos geolocalizadas)", "Fase 3"],
   ["Propostas/Orçamentos (CAPEX/OPEX, PDF, link rastreável)", "Fase 4"],
   ["Pós-venda e Implantação (checklist, materiais, entrega técnica)", "Fase 5"],
+  ["Caixa de entrada de redes sociais", "Fase 6"],
   ["Automações (motor de workflow, cadências)", "Fase 7"],
   ["Metas e Dashboards", "Fase 7"],
   ["WhatsApp Cloud API", "Fase 8"],
@@ -15,6 +17,7 @@ const UPCOMING = [
 export default function MaisScreen() {
   const { profile, signOut } = useSession();
   const { colors } = useTheme();
+  const router = useRouter();
 
   return (
     <Screen scroll>
@@ -28,6 +31,8 @@ export default function MaisScreen() {
             Papel: {profile?.role ?? "carregando..."}
           </Text>
         </Card>
+
+        <Button label="🔍 Busca global" onPress={() => router.push("/busca")} />
 
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16 }}>
           Módulos em construção

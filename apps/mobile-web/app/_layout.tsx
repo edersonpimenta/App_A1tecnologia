@@ -2,8 +2,10 @@ import "../src/global.css";
 import React from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider, useTheme } from "@crm-antena1/ui";
 import { SessionProvider } from "../src/lib/SessionProvider";
+import { queryClient } from "../src/lib/queryClient";
 
 function ThemedStack() {
   const { scheme } = useTheme();
@@ -20,10 +22,12 @@ function ThemedStack() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <SessionProvider>
-        <ThemedStack />
-      </SessionProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <SessionProvider>
+          <ThemedStack />
+        </SessionProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }

@@ -1,8 +1,14 @@
 import React from "react";
-import { Redirect, Tabs } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { useTheme } from "@crm-antena1/ui";
 import { useSession } from "../../src/lib/SessionProvider";
 
+/**
+ * Stack raiz da área autenticada. O grupo (tabs) fica como uma única tela
+ * aqui dentro — telas de detalhe (negócio, organização) são empilhadas por
+ * cima da barra de abas em vez de virarem uma aba, como em qualquer app
+ * mobile convencional.
+ */
 export default function AppLayout() {
   const { session, loading } = useSession();
   const { colors } = useTheme();
@@ -11,20 +17,28 @@ export default function AppLayout() {
   if (!session) return <Redirect href="/(auth)/login" />;
 
   return (
-    <Tabs
+    <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Pipeline" }} />
-      <Tabs.Screen name="contas" options={{ title: "Contas" }} />
-      <Tabs.Screen name="atividades" options={{ title: "Atividades" }} />
-      <Tabs.Screen name="inbox" options={{ title: "Caixa de Entrada" }} />
-      <Tabs.Screen name="mais" options={{ title: "Mais" }} />
-    </Tabs>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="busca" options={{ title: "Busca" }} />
+      <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
+      <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />
+      <Stack.Screen name="contas/novo" options={{ title: "Nova organização", presentation: "modal" }} />
+      <Stack.Screen name="contas/[id]/index" options={{ title: "Organização" }} />
+      <Stack.Screen name="contas/[id]/editar" options={{ title: "Editar organização", presentation: "modal" }} />
+      <Stack.Screen
+        name="contas/[id]/contato-novo"
+        options={{ title: "Novo contato", presentation: "modal" }}
+      />
+      <Stack.Screen
+        name="contas/[id]/contato/[contactId]"
+        options={{ title: "Editar contato", presentation: "modal" }}
+      />
+    </Stack>
   );
 }
