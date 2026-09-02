@@ -6,3 +6,4 @@ export * from "./channels/ClickToChatProvider";
 export * from "./channels/CloudApiProvider";
 export * from "./channels/getWhatsAppProvider";
 export * from "./leadScoring/calculateScore";
+export * from "./sync/conflictResolution";

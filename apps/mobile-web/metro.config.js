@@ -17,4 +17,8 @@ config.resolver.nodeModulesPaths = [
   path.resolve(workspaceRoot, "node_modules"),
 ];
 
+// expo-sqlite no Web usa wa-sqlite (WebAssembly) — o Metro precisa tratar
+// .wasm como asset (não como módulo JS) para resolver esse import.
+config.resolver.assetExts.push("wasm");
+
 module.exports = withNativeWind(config, { input: "./src/global.css" });

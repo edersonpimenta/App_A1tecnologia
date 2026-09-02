@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Contact, Deal, Organization } from "@crm-antena1/core";
-import { supabase } from "../lib/supabase";
+import { localGet, localList } from "../offline/offlineStore";
+import { useDataVersion } from "../offline/useDataVersion";
 import { queryKeys } from "./queryKeys";
 
 export interface GlobalSearchResult {
@@ -9,43 +10,45 @@ export interface GlobalSearchResult {
   deals: (Deal & { organization: { name: string } | null })[];
 }
 
-/** Busca global simples por nome/título, usada na Fase 1 (seção 5.1 do briefing). */
+/** Busca global no cache local (funciona offline) — seção 5.1 do briefing. */
 export function useGlobalSearch(term: string) {
   const trimmed = term.trim();
+  const dataVersion = useDataVersion();
   return useQuery({
-    queryKey: queryKeys.search(trimmed),
+    queryKey: [...queryKeys.search(trimmed), dataVersion],
     enabled: trimmed.length >= 2,
     queryFn: async (): Promise<GlobalSearchResult> => {
-      const [orgs, contacts, deals] = await Promise.all([
-        supabase
-          .from("organizations")
-          .select("*")
-          .is("deleted_at", null)
-          .ilike("name", `%${trimmed}%`)
-          .limit(10),
-        supabase
-          .from("contacts")
-          .select("*, organization:organizations(name)")
-          .is("deleted_at", null)
-          .ilike("name", `%${trimmed}%`)
-          .limit(10),
-        supabase
-          .from("deals")
-          .select("*, organization:organizations(name)")
-          .is("deleted_at", null)
-          .ilike("title", `%${trimmed}%`)
-          .limit(10),
-      ]);
+      const like = `%${trimmed}%`;
 
-      if (orgs.error) throw orgs.error;
-      if (contacts.error) throw contacts.error;
-      if (deals.error) throw deals.error;
+      const orgs = (await localList("organizations", "deleted_at IS NULL AND name LIKE ?", [
+        like,
+      ])) as unknown as Organization[];
 
-      return {
-        organizations: orgs.data as Organization[],
-        contacts: contacts.data as unknown as GlobalSearchResult["contacts"],
-        deals: deals.data as unknown as GlobalSearchResult["deals"],
-      };
+      const contactRows = (await localList("contacts", "deleted_at IS NULL AND name LIKE ?", [
+        like,
+      ])) as unknown as Contact[];
+      const contacts = await Promise.all(
+        contactRows.slice(0, 10).map(async (c) => ({
+          ...c,
+          organization: (await localGet("organizations", c.organization_id)) as unknown as
+            | { name: string }
+            | null,
+        })),
+      );
+
+      const dealRows = (await localList("deals", "deleted_at IS NULL AND title LIKE ?", [
+        like,
+      ])) as unknown as Deal[];
+      const deals = await Promise.all(
+        dealRows.slice(0, 10).map(async (d) => ({
+          ...d,
+          organization: (await localGet("organizations", d.organization_id)) as unknown as
+            | { name: string }
+            | null,
+        })),
+      );
+
+      return { organizations: orgs.slice(0, 10), contacts, deals };
     },
   });
 }

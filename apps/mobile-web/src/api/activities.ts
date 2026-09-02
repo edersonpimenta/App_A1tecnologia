@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Activity, ActivityType } from "@crm-antena1/core";
-import { supabase } from "../lib/supabase";
+import type { Activity, ActivityType, Deal, Organization } from "@crm-antena1/core";
+import { localGet, localInsert, localList, localUpdate } from "../offline/offlineStore";
+import { runFullSync } from "../offline/syncEngine";
+import { useDataVersion } from "../offline/useDataVersion";
 import { queryKeys } from "./queryKeys";
 
 interface ActivityFilter {
@@ -11,30 +13,38 @@ interface ActivityFilter {
 }
 
 export function useActivities(filter: ActivityFilter) {
+  const dataVersion = useDataVersion();
   const key = queryKeys.activities({
     dealId: filter.dealId,
     organizationId: filter.organizationId,
     ownerId: filter.ownerId,
   });
   return useQuery({
-    queryKey: [...key, filter.onlyPending ?? false],
+    queryKey: [...key, filter.onlyPending ?? false, dataVersion],
     enabled: !!(filter.dealId || filter.organizationId || filter.ownerId),
     queryFn: async () => {
-      let query = supabase
-        .from("activities")
-        .select("*")
-        .is("deleted_at", null)
-        .order("due_at", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: false });
+      const clauses: string[] = ["deleted_at IS NULL"];
+      const params: string[] = [];
+      if (filter.dealId) {
+        clauses.push("deal_id = ?");
+        params.push(filter.dealId);
+      }
+      if (filter.organizationId) {
+        clauses.push("organization_id = ?");
+        params.push(filter.organizationId);
+      }
+      if (filter.ownerId) {
+        clauses.push("owner_id = ?");
+        params.push(filter.ownerId);
+      }
+      if (filter.onlyPending) clauses.push("completed_at IS NULL");
 
-      if (filter.dealId) query = query.eq("deal_id", filter.dealId);
-      if (filter.organizationId) query = query.eq("organization_id", filter.organizationId);
-      if (filter.ownerId) query = query.eq("owner_id", filter.ownerId);
-      if (filter.onlyPending) query = query.is("completed_at", null);
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as Activity[];
+      const rows = (await localList("activities", clauses.join(" AND "), params)) as unknown as Activity[];
+      return rows.sort((a, b) => {
+        const aDue = a.due_at ?? a.created_at;
+        const bDue = b.due_at ?? b.created_at;
+        return bDue.localeCompare(aDue);
+      });
     },
   });
 }
@@ -44,25 +54,37 @@ export interface MyActivity extends Activity {
   organization: { id: string; name: string } | null;
 }
 
-/** "Minhas tarefas" — atividades do usuário logado, com o negócio/organização já resolvidos. */
+/** "Minhas tarefas" — atividades do usuário logado, com negócio/organização resolvidos do cache local. */
 export function useMyActivities(ownerId: string | undefined, onlyPending: boolean) {
+  const dataVersion = useDataVersion();
   return useQuery({
-    queryKey: ["activities", "mine", ownerId, onlyPending],
+    queryKey: ["activities", "mine", ownerId, onlyPending, dataVersion],
     enabled: !!ownerId,
     queryFn: async () => {
-      let query = supabase
-        .from("activities")
-        .select("*, deal:deals(id, title), organization:organizations(id, name)")
-        .eq("owner_id", ownerId)
-        .is("deleted_at", null)
-        .order("due_at", { ascending: true, nullsFirst: false })
-        .order("created_at", { ascending: false });
+      const clauses = ["deleted_at IS NULL", "owner_id = ?"];
+      const params = [ownerId as string];
+      if (onlyPending) clauses.push("completed_at IS NULL");
 
-      if (onlyPending) query = query.is("completed_at", null);
+      const rows = (await localList("activities", clauses.join(" AND "), params)) as unknown as Activity[];
+      const sorted = rows.sort((a, b) => {
+        const aDue = a.due_at ?? a.created_at;
+        const bDue = b.due_at ?? b.created_at;
+        return bDue.localeCompare(aDue);
+      });
 
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as unknown as MyActivity[];
+      const result: MyActivity[] = [];
+      for (const activity of sorted) {
+        const deal = activity.deal_id ? ((await localGet("deals", activity.deal_id)) as unknown as Deal | null) : null;
+        const organization = activity.organization_id
+          ? ((await localGet("organizations", activity.organization_id)) as unknown as Organization | null)
+          : null;
+        result.push({
+          ...activity,
+          deal: deal ? { id: deal.id, title: deal.title } : null,
+          organization: organization ? { id: organization.id, name: organization.name } : null,
+        });
+      }
+      return result;
     },
   });
 }
@@ -82,12 +104,12 @@ export function useCreateActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: ActivityInput) => {
-      const { data, error } = await supabase.from("activities").insert(input).select("*").single();
-      if (error) throw error;
-      return data as Activity;
+      const record = await localInsert("activities", { created_by: input.owner_id }, { ...input });
+      return record as unknown as Activity;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      runFullSync();
     },
   });
 }
@@ -96,17 +118,15 @@ export function useCompleteActivity() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, outcome }: { id: string; outcome?: string }) => {
-      const { data, error } = await supabase
-        .from("activities")
-        .update({ completed_at: new Date().toISOString(), outcome: outcome ?? null })
-        .eq("id", id)
-        .select("*")
-        .single();
-      if (error) throw error;
-      return data as Activity;
+      const record = await localUpdate("activities", id, {
+        completed_at: new Date().toISOString(),
+        outcome: outcome ?? null,
+      });
+      return record as unknown as Activity;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["activities"] });
+      runFullSync();
     },
   });
 }

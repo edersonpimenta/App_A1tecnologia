@@ -1,7 +1,9 @@
 import React from "react";
+import { View } from "react-native";
 import { Redirect, Stack } from "expo-router";
 import { useTheme } from "@crm-antena1/ui";
 import { useSession } from "../../src/lib/SessionProvider";
+import { OfflineBanner } from "../../src/components/OfflineBanner";
 
 /**
  * Stack raiz da área autenticada. O grupo (tabs) fica como uma única tela
@@ -17,28 +19,35 @@ export default function AppLayout() {
   if (!session) return <Redirect href="/(auth)/login" />;
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="busca" options={{ title: "Busca" }} />
-      <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
-      <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />
-      <Stack.Screen name="contas/novo" options={{ title: "Nova organização", presentation: "modal" }} />
-      <Stack.Screen name="contas/[id]/index" options={{ title: "Organização" }} />
-      <Stack.Screen name="contas/[id]/editar" options={{ title: "Editar organização", presentation: "modal" }} />
-      <Stack.Screen
-        name="contas/[id]/contato-novo"
-        options={{ title: "Novo contato", presentation: "modal" }}
-      />
-      <Stack.Screen
-        name="contas/[id]/contato/[contactId]"
-        options={{ title: "Editar contato", presentation: "modal" }}
-      />
-    </Stack>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <OfflineBanner />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="busca" options={{ title: "Busca" }} />
+        <Stack.Screen name="conflitos" options={{ title: "Conflitos de sincronização" }} />
+        <Stack.Screen name="negocio/novo" options={{ title: "Novo negócio", presentation: "modal" }} />
+        <Stack.Screen name="negocio/[id]" options={{ title: "Negócio" }} />
+        <Stack.Screen name="contas/novo" options={{ title: "Nova organização", presentation: "modal" }} />
+        <Stack.Screen name="contas/[id]/index" options={{ title: "Organização" }} />
+        <Stack.Screen
+          name="contas/[id]/editar"
+          options={{ title: "Editar organização", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="contas/[id]/contato-novo"
+          options={{ title: "Novo contato", presentation: "modal" }}
+        />
+        <Stack.Screen
+          name="contas/[id]/contato/[contactId]"
+          options={{ title: "Editar contato", presentation: "modal" }}
+        />
+      </Stack>
+    </View>
   );
 }

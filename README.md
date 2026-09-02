@@ -14,7 +14,7 @@ roadmap de fases e decisões já tomadas.
 | Estado | Zustand (UI) + TanStack Query (dados) |
 | UI | NativeWind + design system próprio (`packages/ui`) |
 | Backend | Supabase (Postgres + Auth + Storage + Realtime + Edge Functions) |
-| Offline | expo-sqlite + WatermelonDB — chega na Fase 2 |
+| Offline | expo-sqlite (local-first, com fila de saída e sincronização bidirecional própria — ver Fase 2) |
 
 ## Estrutura do monorepo
 
@@ -82,6 +82,27 @@ pnpm build:android   # eas build --platform android --profile production
                      # (requer conta EAS gratuita; gera o .apk para
                      # distribuição interna, sem Play Store)
 ```
+
+**Hospedagem do PWA (Windows):** o SQLite local no navegador (`expo-sqlite`
+web, via WebAssembly) precisa dos cabeçalhos `Cross-Origin-Opener-Policy:
+same-origin` e `Cross-Origin-Embedder-Policy: require-corp` na resposta HTTP
+para funcionar com todo o desempenho (`SharedArrayBuffer`). Já incluí
+`apps/mobile-web/public/_headers` (convenção Netlify/Cloudflare Pages); em
+outro host, configure o equivalente (`vercel.json` → `headers`, ou
+`add_header` no Nginx).
+
+**Build Android (EAS):**
+```bash
+npx eas login                 # crie uma conta gratuita em expo.dev se ainda não tiver
+cd apps/mobile-web
+npx eas build:configure       # gera/associa o projectId em app.json > extra.eas
+npx eas build --platform android --profile production   # gera o .apk
+```
+O perfil `production` do `eas.json` já está configurado para gerar `.apk`
+(não `.aab`) com distribuição `internal` — não há submissão à Play Store
+(decisão do briefing). Baixe o `.apk` do link que o EAS devolve ao final do
+build e distribua aos 4 usuários (e-mail, Drive, etc.) — no Android eles
+precisam permitir "instalar de fontes desconhecidas" na primeira vez.
 
 ## Testes
 
@@ -162,26 +183,75 @@ importação CSV/Excel, enriquecimento por CNPJ, detecção/mesclagem de
 duplicados, sincronização com Google Calendar, cadência automática de
 follow-up (isso é motor de automação — Fase 7).
 
+## Fase 2 — Offline e multiplataforma: o que foi entregue
+
+- [x] **Banco local (SQLite, `apps/mobile-web/src/offline/`)**: organizations,
+      contacts, deals, activities e notes espelhados localmente — leitura e
+      escrita são sempre no SQLite primeiro (instantâneo, funciona sem
+      sinal), nunca direto no Supabase. `pipelines`/`pipeline_stages` entram
+      como cache local somente-leitura (o funil não é editado pelo app).
+  - `attachments` e `deal_contacts` continuam online-only (upload de
+    arquivo e vínculo contato↔negócio exigem conexão) — ver nota abaixo.
+- [x] **Fila de saída (outbox)**: toda escrita local gera uma entrada que é
+      enviada ao Supabase em segundo plano; edições repetidas no mesmo
+      registro antes de sincronizar se fundem numa só (não reenvia
+      histórico intermediário)
+- [x] **Sincronização bidirecional**: `push` (envia pendências) seguido de
+      `pull` (busca o que mudou no servidor desde o último `updated_at`
+      conhecido) — dispara ao logar, ao a conectividade voltar (`NetInfo`) e
+      ao o app voltar ao primeiro plano; sem polling nem tarefa em segundo
+      plano (fora de escopo para 4 usuários)
+- [x] **Resolução de conflito**: cada edição local guarda o `updated_at` que
+      tinha na última sincronização confirmada (`base_updated_at`). Se o
+      servidor mudou depois disso, vira um conflito explícito — não
+      sobrescreve silenciosamente. Regra pura testada em
+      `packages/core/src/sync/conflictResolution.ts`; tela **Conflitos**
+      (`/conflitos`, acessível pela aba Mais) deixa escolher "manter minha
+      versão" ou "usar a do servidor"
+- [x] **Indicador de sincronização**: card em "Mais" com pendências/última
+      sincronização/erro + botão "Sincronizar agora"; faixa "sem conexão" no
+      topo do app quando offline
+- [x] **Build Android via EAS** (`eas.json`): perfil `production` gera
+      `.apk` com distribuição `internal` (sem Play Store)
+- [x] **PWA/Web**: `expo-sqlite` no navegador usa WebAssembly — Metro
+      configurado para tratar `.wasm` como asset; cabeçalhos COOP/COEP
+      documentados para quem for hospedar
+
+**Por que SQLite puro em vez de WatermelonDB:** o briefing permitia os dois.
+WatermelonDB exige workflow bare/config plugin nativo e tem compatibilidade
+menos madura com a New Architecture do React Native + Expo Router nesta
+versão do SDK — para 4 usuários, o ganho não compensa o risco de build. Um
+motor de sync próprio sobre `expo-sqlite` (outbox + last-known-`updated_at`
+para conflito) é mais simples de entender, depurar e estender na Fase 3.
+
+**Limitação conhecida:** anexos (arquivos) e o vínculo contato↔negócio
+continuam exigindo conexão — sincronizar um arquivo binário pela fila de
+saída é um problema bem mais complexo (retomar upload, limite de tamanho,
+etc.) e não é o caso de uso citado no briefing (que é sobre a **visita
+técnica**, Fase 3 — fotos daquele formulário terão sua própria fila,
+desenhada junto com o formulário).
+
 ## Pendente (próximas fases — ver seção 8 do briefing)
 
-- Offline-first (SQLite local + sync) e build Android empacotado (Fase 2)
 - Visita técnica digital, propostas/catálogo, pós-venda, redes sociais,
   automações/dashboards, WhatsApp Cloud API (Fases 3–8)
 
 ## Validado nesta fase
 
-`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` rodam limpos em
-todo o monorepo. `pnpm build:windows` (`expo export -p web`) gera o PWA com
-sucesso — todas as 40 rotas estáticas (incluindo as novas telas de
-organizações/negócios/contatos/busca) exportam sem erro, e o redirecionamento
-para `/login` quando não autenticado foi conferido visualmente num build
-servido localmente. As 13 migrations do banco foram validadas na Fase 0 com
-teste funcional real (Postgres). Ainda não testado neste ambiente: as novas
-telas com dados reais (Kanban, formulários, upload de anexo) precisam de um
-projeto Supabase de verdade — não há como simular isso sem credenciais, então
-a validação aqui ficou em tipos/lint/build; recomendo testar o fluxo completo
-(criar organização → negócio → mover estágio → WhatsApp) assim que houver um
-projeto Supabase configurado.
+`pnpm install`, `pnpm lint`, `pnpm typecheck` e `pnpm test` (agora com 11
+testes — 6 de lead scoring + 5 da regra de conflito) rodam limpos em todo o
+monorepo. `pnpm build:windows` exporta as 42 rotas estáticas sem erro
+(inclui `/conflitos`); resolvi um erro real de bundling do `expo-sqlite` no
+Web (import de `.wasm`) ajustando o `metro.config.js` — sem esse ajuste o
+build quebrava. Conferi visualmente (Playwright, build servido localmente)
+que a tela de login renderiza sem erros de console após a mudança. As 13
+migrations continuam validadas com teste funcional real (Fase 0). Ainda não
+testado neste ambiente: o fluxo de sincronização de verdade (criar dado
+offline → reconectar → conferir que chegou no Supabase → editar dos dois
+lados → conferir que gera conflito) e o build Android via EAS — ambos
+precisam, respectivamente, de um projeto Supabase real e de uma conta EAS,
+que não tenho aqui. Recomendo testar esse fluxo assim que houver um projeto
+Supabase configurado, antes de distribuir aos 4 usuários.
 
 ## Decisões e pendências combinadas no briefing
 

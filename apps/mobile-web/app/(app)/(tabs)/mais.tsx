@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Button, Card, Screen, spacing, useTheme } from "@crm-antena1/ui";
 import { useSession } from "../../../src/lib/SessionProvider";
+import { SyncStatusCard } from "../../../src/components/SyncStatusCard";
 
 const UPCOMING = [
   ["Visita técnica digital (12 seções, offline, fotos geolocalizadas)", "Fase 3"],
@@ -33,6 +34,8 @@ export default function MaisScreen() {
         </Card>
 
         <Button label="🔍 Busca global" onPress={() => router.push("/busca")} />
+
+        <SyncStatusCard />
 
         <Text style={{ color: colors.text, fontWeight: "700", fontSize: 16 }}>
           Módulos em construção

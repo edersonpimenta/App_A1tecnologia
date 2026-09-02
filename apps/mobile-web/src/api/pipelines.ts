@@ -1,37 +1,30 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Pipeline, PipelineStage } from "@crm-antena1/core";
-import { supabase } from "../lib/supabase";
+import { localListRaw } from "../offline/offlineStore";
+import { useDataVersion } from "../offline/useDataVersion";
 import { queryKeys } from "./queryKeys";
 
 export interface PipelineWithStages extends Pipeline {
   stages: PipelineStage[];
 }
 
+/** pipelines/pipeline_stages são cache local somente-leitura (ver src/offline/tables.ts). */
 export function usePipelines() {
+  const dataVersion = useDataVersion();
   return useQuery({
-    queryKey: queryKeys.pipelines(),
+    queryKey: [...queryKeys.pipelines(), dataVersion],
     queryFn: async () => {
-      const [{ data: pipelines, error: pipelinesError }, { data: stages, error: stagesError }] =
-        await Promise.all([
-          supabase
-            .from("pipelines")
-            .select("*")
-            .eq("archived", false)
-            .is("deleted_at", null)
-            .order("is_default", { ascending: false }),
-          supabase
-            .from("pipeline_stages")
-            .select("*")
-            .is("deleted_at", null)
-            .order("position", { ascending: true }),
-        ]);
+      const [pipelinesRows, stagesRows] = await Promise.all([
+        localListRaw("pipelines", "archived = 0", [], "is_default DESC"),
+        localListRaw("pipeline_stages", "", [], "position ASC"),
+      ]);
 
-      if (pipelinesError) throw pipelinesError;
-      if (stagesError) throw stagesError;
+      const pipelines = pipelinesRows as unknown as Pipeline[];
+      const stages = stagesRows as unknown as PipelineStage[];
 
-      const result: PipelineWithStages[] = (pipelines as Pipeline[]).map((pipeline) => ({
+      const result: PipelineWithStages[] = pipelines.map((pipeline) => ({
         ...pipeline,
-        stages: (stages as PipelineStage[]).filter((s) => s.pipeline_id === pipeline.id),
+        stages: stages.filter((s) => s.pipeline_id === pipeline.id),
       }));
 
       return result;
