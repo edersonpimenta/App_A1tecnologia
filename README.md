@@ -582,17 +582,60 @@ repositório**, no painel da Meta for Developers e no projeto Supabase:
    e/ou `EXPO_PUBLIC_SOCIAL_PROVIDER=graph-api` em `apps/mobile-web/.env`,
    e rebuildar.
 
+## Entregáveis finais — exclusão definitiva de dados (LGPD)
+
+Com as 8 fases do roteiro entregues, fechei o item que ficou marcado como
+pendente desde a Fase 1: "direito de exclusão via soft delete + rotina de
+exclusão definitiva a implementar" (checklist de conformidade, seção 9 do
+briefing).
+
+- [x] **`anonymize_contact`/`anonymize_lead`** (`supabase/migrations/0016_lgpd_data_erasure.sql`):
+      RPCs `SECURITY DEFINER`, só `admin_gestor` pode chamar — sobrescrevem
+      nome/telefone/e-mail/LinkedIn com um placeholder e marcam
+      `deleted_at`. Não é um `DELETE` físico da linha: contatos/leads são
+      referenciados por atividades, notas, anexos, conversas — apagar a
+      linha de verdade quebraria esse histórico de negócio. Anonimizar
+      satisfaz o direito de exclusão (LGPD art. 18, V) sem destruir o
+      registro comercial
+- [x] **UI**: botão "Excluir definitivamente (LGPD)" na ficha de edição do
+      contato (`admin_gestor`-only), com confirmação explícita — precisa
+      digitar "EXCLUIR" antes do botão de confirmação habilitar, já que é
+      irreversível. `anonymize_lead` existe na RPC mas **sem UI** — não há
+      uma tela de gestão de leads nesta versão do CRM (o schema de leads é
+      usado só para scoring, Fase 1), então por enquanto essa chamada é
+      feita direto pelo Supabase se for preciso
+- [x] Validado contra Postgres local: confirmei que um usuário não-admin é
+      rejeitado, que a anonimização de fato apaga os campos e marca
+      `deleted_at`, e que o `audit_log` registra quem executou
+
+**Limitação documentada, não escondida:** o trigger de auditoria genérico
+(Fase 0, migration 0010) grava o valor *anterior* de todo `UPDATE` em
+`contacts`/`leads` — inclusive quando esse `UPDATE` é a própria
+anonimização. Ou seja, o `audit_log` guarda uma cópia dos dados pessoais
+que acabaram de ser "excluídos definitivamente". Isso é necessário para
+rastreabilidade (quem pediu, quem executou, quando — também exigência da
+LGPD), mas significa que a exclusão não é absoluta enquanto não existir
+uma política de expurgo do `audit_log` após um prazo definido — não
+implementada nesta v1. Se isso for um problema de conformidade real,
+recomendo decidir um prazo de retenção do `audit_log` com o jurídico da
+Antena1 e implementar um expurgo automático (ex.: `pg_cron` apagando
+linhas de `audit_log` com `changed_at` além do prazo).
+
 ## Pendente
 
-Nenhuma — as 9 fases do roteiro (seção 8 do briefing) foram entregues.
-O que fica em aberto não é trabalho de código, é configuração externa:
+Nenhuma — as 8 fases do roteiro (seção 8 do briefing) e o checklist de
+conformidade final (exclusão definitiva de dados) foram entregues. O que
+fica em aberto não é trabalho de código, é configuração/decisão externa:
 
 - Verificação do Meta Business (bloqueia toda a Fase 8 — WhatsApp Cloud
   API e integração real de Instagram/Facebook)
-- `pg_cron` habilitado no Supabase (bloqueia só `deal_parado`/
-  `aniversario_contrato` da Fase 7 — o resto das automações já funciona)
+- `pg_cron` habilitado no Supabase (bloqueia `deal_parado`/
+  `aniversario_contrato` da Fase 7, e um eventual expurgo automático do
+  `audit_log` — ver limitação acima)
 - Brand book oficial da Antena1 (a paleta em `packages/ui/src/theme.ts` é
   placeholder desde a Fase 0)
+- Prazo de retenção do `audit_log` para dados pessoais anonimizados —
+  decisão jurídica, não técnica
 
 ## Validado nesta fase
 
@@ -633,6 +676,22 @@ ambiente de homologação com uma WhatsApp Business Account/App de teste da
 Meta, começando pelo envio de texto simples, depois template, depois o
 webhook de recebimento — nessa ordem.
 
+**Exclusão definitiva de dados (LGPD)** validada de ponta a ponta contra
+Postgres local com as 16 migrations aplicadas em sequência: confirmei via
+SQL direto — não só lendo o código — que um usuário com papel `vendedor`
+é rejeitado ao tentar chamar `anonymize_contact`/`anonymize_lead`; que um
+`admin_gestor` consegue, e os campos pessoais (nome, telefone, e-mail)
+saem sobrescritos por um placeholder com `deleted_at` marcado; que
+`qualification_answers` do lead é zerado; que o `audit_log` registra quem
+executou e o diff antes/depois (confirmando, na prática, a limitação de
+retenção documentada acima); e que chamar a função com um id inexistente
+levanta um erro claro em vez de falhar silenciosamente. `pnpm typecheck`/
+`lint`/`test` (72 testes, sem novos — a lógica de exclusão vive inteira no
+Postgres, testada via SQL direto) e o build web (72 rotas) seguem limpos.
+Não testado: a tela de confirmação em si contra uma sessão autenticada
+real (mesma limitação de todas as fases — sem Supabase real neste
+ambiente).
+
 ## Decisões e pendências combinadas no briefing
 
 | Item | Decisão |
@@ -660,6 +719,7 @@ webhook de recebimento — nessa ordem.
 - `audit_log` registra INSERT/UPDATE/DELETE nas entidades com dados
   pessoais/comerciais sensíveis.
 - Consentimento LGPD: `contacts.lgpd_opt_in` / `lgpd_opt_in_at`. Direito de
-  exclusão via soft delete (`deleted_at`) + rotina de exclusão definitiva a
-  implementar na Fase 1 (checklist de conformidade completo entra nos
-  entregáveis finais, seção 9 do briefing).
+  exclusão via soft delete (`deleted_at`) para o dia a dia, e exclusão
+  definitiva (anonimização) sob demanda via `anonymize_contact`/
+  `anonymize_lead` (ver "Entregáveis finais" acima) — admin-only, com
+  confirmação explícita na UI.
